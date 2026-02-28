@@ -14,9 +14,12 @@
         "nuxt": "^3.15.4"
     },
     "dependencies": {
+        "@iconify/vue": "^5.0.0",
+        "@pinia/nuxt": "^0.11.3",
         "@primeuix/themes": "^1.0.0",
         "@tailwindcss/vite": "^4.0.9",
         "chart.js": "^4.4.8",
+        "pinia": "^3.0.4",
         "primeicons": "^7.0.0",
         "primevue": "^4.3.1",
         "tailwindcss": "^4.0.9",

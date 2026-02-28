@@ -4,7 +4,14 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineNuxtConfig({
 	app: {
 		head: {
-			title: "Nuxt App",
+			title: "SaaS Platform",
+			script: [
+				{
+					// Inline blocking script: applies dark class before any paint to avoid flicker
+					innerHTML: `(function(){try{var t=localStorage.getItem('theme_mode')||'system';if(t==='dark'||(t==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('p-dark');}}catch(e){}})();`,
+					tagPriority: 'critical',
+				}
+			]
 		},
 		link: [{ rel: "icon", type: "image/x-icon", href: "/favicon.ico" }],
 	},
@@ -12,7 +19,7 @@ export default defineNuxtConfig({
 	css: [
 		"@/assets/main.css"
 	],
-	modules: ["@primevue/nuxt-module"],
+	modules: ["@primevue/nuxt-module", "@pinia/nuxt"],
 	primevue: {
 		options: {
 			theme: {
@@ -24,6 +31,13 @@ export default defineNuxtConfig({
 			ripple: true
 		},
 		autoImport: true
+	},
+	runtimeConfig: {
+		public: {
+			apiBaseUrl: process.env.NUXT_PUBLIC_API_BASE_URL || 'http://localhost:8080/api/v1',
+			appName: process.env.NUXT_PUBLIC_APP_NAME || 'SaaS Platform',
+			uploadsUrl: process.env.NUXT_PUBLIC_UPLOADS_URL || 'http://localhost:8080/uploads',
+		}
 	},
 	vite: {
 		plugins: [
