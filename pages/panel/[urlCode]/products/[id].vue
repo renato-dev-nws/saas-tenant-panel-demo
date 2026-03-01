@@ -13,6 +13,7 @@ const { apiFetch } = useApi()
 const { canDo } = usePermissions()
 const toast = useToast()
 const { handleError } = useApiError()
+const { t } = useI18n()
 
 const loading = ref(true)
 const saving = ref(false)
@@ -57,7 +58,7 @@ async function saveProduct() {
       method: 'PUT',
       body: form.value,
     })
-    toast.add({ severity: 'success', summary: 'Sucesso', detail: 'Produto atualizado!', life: 3000 })
+    toast.add({ severity: 'success', summary: t('common.success'), detail: t('products.productUpdated'), life: 3000 })
     editing.value = false
     fetchProduct()
   } catch (error: any) {
@@ -78,7 +79,7 @@ async function uploadImage(event: any) {
       method: 'POST',
       body: formData,
     })
-    toast.add({ severity: 'success', summary: 'Sucesso', detail: 'Imagem atualizada!', life: 3000 })
+    toast.add({ severity: 'success', summary: t('common.success'), detail: t('products.imageUpdated'), life: 3000 })
     fetchProduct()
   } catch (error: any) {
     handleError(error)
@@ -103,11 +104,11 @@ onMounted(() => {
         <Button icon="pi pi-arrow-left" text rounded />
       </NuxtLink>
       <div class="flex-1">
-        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">{{ product?.name || 'Produto' }}</h1>
+        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">{{ product?.name || $t('menu.products') }}</h1>
       </div>
       <Button
         v-if="canDo('products', 'prod_u') && !editing"
-        label="Editar"
+        :label="$t('common.edit')"
         icon="pi pi-pencil"
         @click="editing = true"
       />
@@ -120,7 +121,7 @@ onMounted(() => {
     <template v-else-if="product">
       <!-- Image -->
       <Card>
-        <template #title>Imagem</template>
+        <template #title>{{ $t('common.image') }}</template>
         <template #content>
           <div class="flex items-center gap-4">
             <img
@@ -135,7 +136,7 @@ onMounted(() => {
             <div v-if="canDo('products', 'prod_u')">
               <input ref="productImageInputRef" type="file" accept="image/*" class="hidden" @change="uploadImage" />
               <Button
-                label="Upload Imagem"
+                :label="$t('products.uploadImage')"
                 icon="pi pi-upload"
                 severity="secondary"
                 :loading="uploading"
@@ -148,31 +149,31 @@ onMounted(() => {
 
       <!-- View Mode -->
       <Card v-if="!editing">
-        <template #title>Detalhes do Produto</template>
+        <template #title>{{ $t('products.productDetails') }}</template>
         <template #content>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <p class="text-sm text-surface-500">Nome</p>
+              <p class="text-sm text-surface-500">{{ $t('common.name') }}</p>
               <p class="font-medium text-surface-800 dark:text-surface-100">{{ product.name }}</p>
             </div>
             <div>
-              <p class="text-sm text-surface-500">Preço</p>
+              <p class="text-sm text-surface-500">{{ $t('common.price') }}</p>
               <p class="font-medium text-surface-800 dark:text-surface-100">{{ formatPrice(product.price) }}</p>
             </div>
             <div>
-              <p class="text-sm text-surface-500">SKU</p>
+              <p class="text-sm text-surface-500">{{ $t('products.sku') }}</p>
               <p class="font-medium text-surface-800 dark:text-surface-100">{{ product.sku || '-' }}</p>
             </div>
             <div>
-              <p class="text-sm text-surface-500">Estoque</p>
+              <p class="text-sm text-surface-500">{{ $t('products.stock') }}</p>
               <p class="font-medium text-surface-800 dark:text-surface-100">{{ product.stock }}</p>
             </div>
             <div>
-              <p class="text-sm text-surface-500">Status</p>
-              <Tag :value="product.is_active ? 'Ativo' : 'Inativo'" :severity="product.is_active ? 'success' : 'warn'" />
+              <p class="text-sm text-surface-500">{{ $t('common.status') }}</p>
+              <Tag :value="product.is_active ? $t('common.active') : $t('common.inactive')" :severity="product.is_active ? 'success' : 'warn'" />
             </div>
             <div class="md:col-span-2" v-if="product.description">
-              <p class="text-sm text-surface-500">Descrição</p>
+              <p class="text-sm text-surface-500">{{ $t('common.description') }}</p>
               <p class="text-surface-800 dark:text-surface-100">{{ product.description }}</p>
             </div>
           </div>
@@ -181,40 +182,40 @@ onMounted(() => {
 
       <!-- Edit Mode -->
       <Card v-else>
-        <template #title>Editar Produto</template>
+        <template #title>{{ $t('products.editProduct') }}</template>
         <template #content>
           <form @submit.prevent="saveProduct" class="flex flex-col gap-4">
             <div class="flex flex-col gap-2">
-              <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Nome *</label>
+              <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('common.name') }} *</label>
               <InputText v-model="form.name" class="w-full" />
             </div>
             <div class="flex flex-col gap-2">
-              <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Descrição</label>
+              <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('common.description') }}</label>
               <Textarea v-model="form.description" rows="4" class="w-full" />
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="flex flex-col gap-2">
-                <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Preço *</label>
+                <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('common.price') }} *</label>
                 <InputNumber v-model="form.price" mode="currency" currency="BRL" locale="pt-BR" :min="0" class="w-full" />
               </div>
               <div class="flex flex-col gap-2">
-                <label class="text-sm font-medium text-surface-700 dark:text-surface-200">SKU</label>
+                <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('products.sku') }}</label>
                 <InputText v-model="form.sku" class="w-full" />
               </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="flex flex-col gap-2">
-                <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Estoque</label>
+                <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('products.stock') }}</label>
                 <InputNumber v-model="form.stock" :min="0" class="w-full" />
               </div>
               <div class="flex flex-col gap-2">
-                <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Ativo</label>
+                <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('common.active') }}</label>
                 <ToggleSwitch v-model="form.is_active" />
               </div>
             </div>
             <div class="flex gap-3 mt-2">
-              <Button type="submit" label="Salvar" icon="pi pi-check" :loading="saving" />
-              <Button label="Cancelar" severity="secondary" @click="editing = false" />
+              <Button type="submit" :label="$t('common.save')" icon="pi pi-check" :loading="saving" />
+              <Button :label="$t('common.cancel')" severity="secondary" @click="editing = false" />
             </div>
           </form>
         </template>

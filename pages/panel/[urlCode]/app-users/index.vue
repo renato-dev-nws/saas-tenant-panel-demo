@@ -11,6 +11,7 @@ const urlCode = computed(() => route.params.urlCode as string)
 const { apiFetch } = useApi()
 const toast = useToast()
 const { handleError } = useApiError()
+const { t } = useI18n()
 
 const appUsers = ref<any[]>([])
 const totalRecords = ref(0)
@@ -48,7 +49,7 @@ async function toggleStatus(user: any) {
       method: 'PUT',
       body: { status: newStatus },
     })
-    toast.add({ severity: 'success', summary: 'Sucesso', detail: `Usuário ${newStatus === 'active' ? 'ativado' : 'bloqueado'}!`, life: 3000 })
+    toast.add({ severity: 'success', summary: t('common.success'), detail: newStatus === 'active' ? t('appUsers.userActivated') : t('appUsers.userBlocked'), life: 3000 })
     fetchAppUsers()
   } catch (error: any) {
     handleError(error)
@@ -64,7 +65,7 @@ async function deleteAppUser() {
   if (!userToDelete.value) return
   try {
     await apiFetch(`/${urlCode.value}/app-users/${userToDelete.value.id}`, { method: 'DELETE' })
-    toast.add({ severity: 'success', summary: 'Sucesso', detail: 'Usuário excluído!', life: 3000 })
+    toast.add({ severity: 'success', summary: t('common.success'), detail: t('appUsers.userDeleted'), life: 3000 })
     deleteDialogVisible.value = false
     fetchAppUsers()
   } catch (error: any) {
@@ -80,8 +81,8 @@ onMounted(() => {
 <template>
   <div class="flex flex-col gap-6">
     <div>
-      <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">App Users</h1>
-      <p class="text-surface-500 mt-1">Gerencie os usuários do aplicativo</p>
+      <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">{{ $t('appUsers.title') }}</h1>
+      <p class="text-surface-500 mt-1">{{ $t('appUsers.subtitle') }}</p>
     </div>
 
     <Card>
@@ -98,17 +99,17 @@ onMounted(() => {
           @page="onPageChange"
           stripedRows
         >
-          <Column field="name" header="Nome" sortable>
+          <Column field="name" :header="$t('common.name')" sortable>
             <template #body="{ data }">{{ data.full_name || data.name }}</template>
           </Column>
-          <Column field="email" header="Email" />
-          <Column field="phone" header="Telefone" />
-          <Column header="Status">
+          <Column field="email" :header="$t('common.email')" />
+          <Column field="phone" :header="$t('common.phone')" />
+          <Column :header="$t('common.status')">
             <template #body="{ data }">
               <Tag :value="data.status" :severity="data.status === 'active' ? 'success' : 'danger'" />
             </template>
           </Column>
-          <Column header="Ações" style="width: 160px">
+          <Column :header="$t('common.actions')" style="width: 160px">
             <template #body="{ data }">
               <div class="flex gap-2">
                 <NuxtLink :to="`/panel/${urlCode}/app-users/${data.id}`">
@@ -121,7 +122,7 @@ onMounted(() => {
                   rounded
                   size="small"
                   @click="toggleStatus(data)"
-                  :title="data.status === 'active' ? 'Bloquear' : 'Ativar'"
+                  :title="data.status === 'active' ? $t('appUsers.blockUser') : $t('appUsers.activateUser')"
                 />
                 <Button icon="pi pi-trash" severity="danger" text rounded size="small" @click="confirmDelete(data)" />
               </div>
@@ -131,18 +132,18 @@ onMounted(() => {
           <template #empty>
             <div class="text-center py-8 text-surface-500">
               <Icon icon="mdi:account-multiple" class="text-4xl mb-2" />
-              <p>Nenhum app user encontrado</p>
+              <p>{{ $t('appUsers.noUsers') }}</p>
             </div>
           </template>
         </DataTable>
       </template>
     </Card>
 
-    <Dialog v-model:visible="deleteDialogVisible" header="Confirmar Exclusão" :modal="true" :style="{ width: '400px' }">
-      <p>Tem certeza que deseja excluir <strong>{{ userToDelete?.name }}</strong>?</p>
+    <Dialog v-model:visible="deleteDialogVisible" :header="$t('common.confirmDeletion')" :modal="true" :style="{ width: '400px' }">
+      <p>{{ $t('appUsers.confirmDelete') }} <strong>{{ userToDelete?.name }}</strong>?</p>
       <template #footer>
-        <Button label="Cancelar" severity="secondary" @click="deleteDialogVisible = false" />
-        <Button label="Excluir" severity="danger" icon="pi pi-trash" @click="deleteAppUser" />
+        <Button :label="$t('common.cancel')" severity="secondary" @click="deleteDialogVisible = false" />
+        <Button :label="$t('common.delete')" severity="danger" icon="pi pi-trash" @click="deleteAppUser" />
       </template>
     </Dialog>
   </div>

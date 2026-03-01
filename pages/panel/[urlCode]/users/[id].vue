@@ -13,6 +13,7 @@ const { apiFetch } = useApi()
 const { hasPermission, isOwner } = usePermissions()
 const toast = useToast()
 const { handleError } = useApiError()
+const { t } = useI18n()
 
 const loading = ref(true)
 const saving = ref(false)
@@ -44,7 +45,7 @@ async function changeRole() {
       method: 'PUT',
       body: { role_id: selectedRoleId.value },
     })
-    toast.add({ severity: 'success', summary: 'Sucesso', detail: 'Role alterada!', life: 3000 })
+    toast.add({ severity: 'success', summary: t('common.success'), detail: t('users.roleChanged'), life: 3000 })
     fetchMember()
   } catch (error: any) {
     handleError(error)
@@ -65,7 +66,7 @@ onMounted(() => {
         <Button icon="pi pi-arrow-left" text rounded />
       </NuxtLink>
       <div>
-        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">{{ member?.Name || 'Membro' }}</h1>
+        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">{{ member?.Name || $t('common.member') }}</h1>
       </div>
     </div>
 
@@ -75,7 +76,7 @@ onMounted(() => {
 
     <template v-else-if="member">
       <Card>
-        <template #title>Informações do Membro</template>
+        <template #title>{{ $t('users.memberInfo') }}</template>
         <template #content>
           <div class="flex items-center gap-4 mb-6">
             <img v-if="member.AvatarURL" :src="member.AvatarURL" class="w-16 h-16 rounded-full object-cover" alt="" />
@@ -90,22 +91,22 @@ onMounted(() => {
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <p class="text-sm text-surface-500">Role</p>
+              <p class="text-sm text-surface-500">{{ $t('users.role') }}</p>
               <Tag :value="member.RoleTitle" severity="info" />
             </div>
             <div>
-              <p class="text-sm text-surface-500">Status</p>
+              <p class="text-sm text-surface-500">{{ $t('common.status') }}</p>
               <Tag :value="member.Status" :severity="member.Status === 'active' ? 'success' : 'warn'" />
             </div>
             <div>
-              <p class="text-sm text-surface-500">Owner</p>
+              <p class="text-sm text-surface-500">{{ $t('common.owner') }}</p>
               <div class="flex items-center gap-1">
                 <Icon v-if="member.IsOwner" icon="mdi:crown" class="text-yellow-500" />
-                <span>{{ member.IsOwner ? 'Sim' : 'Não' }}</span>
+                <span>{{ member.IsOwner ? $t('common.yes') : $t('common.no') }}</span>
               </div>
             </div>
             <div>
-              <p class="text-sm text-surface-500">Membro desde</p>
+              <p class="text-sm text-surface-500">{{ $t('users.memberSince') }}</p>
               <p class="text-surface-800 dark:text-surface-100">{{ new Date(member.CreatedAt).toLocaleDateString('pt-BR') }}</p>
             </div>
           </div>
@@ -114,21 +115,21 @@ onMounted(() => {
 
       <!-- Change Role -->
       <Card v-if="(hasPermission('user_m') || isOwner) && !member.IsOwner">
-        <template #title>Alterar Role</template>
+        <template #title>{{ $t('users.changeRole') }}</template>
         <template #content>
           <div class="flex items-end gap-4">
             <div class="flex flex-col gap-2 flex-1">
-              <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Role</label>
+              <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('users.role') }}</label>
               <Select
                 v-model="selectedRoleId"
                 :options="roles"
                 optionLabel="title"
                 optionValue="id"
-                placeholder="Selecione"
+                :placeholder="$t('common.select')"
                 class="w-full"
               />
             </div>
-            <Button label="Salvar" icon="pi pi-check" :loading="saving" @click="changeRole" />
+            <Button :label="$t('common.save')" icon="pi pi-check" :loading="saving" @click="changeRole" />
           </div>
         </template>
       </Card>

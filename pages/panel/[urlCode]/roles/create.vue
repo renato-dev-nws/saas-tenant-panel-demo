@@ -9,13 +9,14 @@ const urlCode = computed(() => route.params.urlCode as string)
 const { apiFetch } = useApi()
 const toast = useToast()
 const { handleError } = useApiError()
+const { t } = useI18n()
 
 const loading = ref(false)
 const title = ref('')
 
 async function createRole() {
   if (!title.value) {
-    toast.add({ severity: 'warn', summary: 'Atenção', detail: 'Informe o nome da role', life: 3000 })
+    toast.add({ severity: 'warn', summary: t('common.warning'), detail: t('common.nameRequired'), life: 3000 })
     return
   }
   loading.value = true
@@ -24,7 +25,7 @@ async function createRole() {
       method: 'POST',
       body: { title: title.value },
     })
-    toast.add({ severity: 'success', summary: 'Sucesso', detail: 'Role criada!', life: 3000 })
+    toast.add({ severity: 'success', summary: t('common.success'), detail: t('roles.roleCreated'), life: 3000 })
     navigateTo(`/panel/${urlCode.value}/roles/${data.id}`)
   } catch (error: any) {
     handleError(error)
@@ -41,8 +42,8 @@ async function createRole() {
         <Button icon="pi pi-arrow-left" text rounded />
       </NuxtLink>
       <div>
-        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">Nova Role</h1>
-        <p class="text-surface-500 mt-1">Crie uma nova função</p>
+        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">{{ $t('roles.createTitle') }}</h1>
+        <p class="text-surface-500 mt-1">{{ $t('roles.createSubtitle') }}</p>
       </div>
     </div>
 
@@ -50,15 +51,15 @@ async function createRole() {
       <template #content>
         <form @submit.prevent="createRole" class="flex flex-col gap-4">
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Nome da Role *</label>
-            <InputText v-model="title" placeholder="Ex: Editor, Gerente..." class="w-full" :disabled="loading" />
-            <small class="text-surface-500">O slug será gerado automaticamente pelo sistema</small>
+            <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('roles.roleName') }} *</label>
+            <InputText v-model="title" :placeholder="$t('roles.roleNamePlaceholder')" class="w-full" :disabled="loading" />
+            <small class="text-surface-500">{{ $t('roles.slugHint') }}</small>
           </div>
 
           <div class="flex gap-3 mt-2">
-            <Button type="submit" label="Criar Role" icon="pi pi-check" :loading="loading" />
+            <Button type="submit" :label="$t('roles.createRole')" icon="pi pi-check" :loading="loading" />
             <NuxtLink :to="`/panel/${urlCode}/roles`">
-              <Button label="Cancelar" severity="secondary" />
+              <Button :label="$t('common.cancel')" severity="secondary" />
             </NuxtLink>
           </div>
         </form>

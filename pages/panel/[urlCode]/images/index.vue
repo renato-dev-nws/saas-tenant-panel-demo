@@ -11,6 +11,7 @@ const urlCode = computed(() => route.params.urlCode as string)
 const { apiFetch } = useApi()
 const toast = useToast()
 const { handleError } = useApiError()
+const { t } = useI18n()
 
 const images = ref<any[]>([])
 const totalRecords = ref(0)
@@ -48,7 +49,7 @@ async function uploadImage(event: any) {
       method: 'POST',
       body: formData,
     })
-    toast.add({ severity: 'success', summary: 'Sucesso', detail: 'Imagem enviada!', life: 3000 })
+    toast.add({ severity: 'success', summary: t('common.success'), detail: t('images.imageUploaded'), life: 3000 })
     fetchImages()
   } catch (error: any) {
     handleError(error)
@@ -66,7 +67,7 @@ async function deleteImage() {
   if (!imageToDelete.value) return
   try {
     await apiFetch(`/${urlCode.value}/images/${imageToDelete.value.id}`, { method: 'DELETE' })
-    toast.add({ severity: 'success', summary: 'Sucesso', detail: 'Imagem excluída!', life: 3000 })
+    toast.add({ severity: 'success', summary: t('common.success'), detail: t('images.imageDeleted'), life: 3000 })
     deleteDialogVisible.value = false
     fetchImages()
   } catch (error: any) {
@@ -96,13 +97,13 @@ onMounted(() => {
   <div class="flex flex-col gap-6">
     <div class="flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">Galeria</h1>
-        <p class="text-surface-500 mt-1">Gerencie suas imagens ({{ totalRecords }} total)</p>
+        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">{{ $t('images.title') }}</h1>
+        <p class="text-surface-500 mt-1">{{ $t('images.subtitle') }} ({{ totalRecords }} {{ $t('images.total') }})</p>
       </div>
       <div>
         <input ref="galleryUploadInputRef" type="file" accept="image/*" class="hidden" @change="uploadImage" />
         <Button
-          label="Upload"
+          :label="$t('common.upload')"
           icon="pi pi-upload"
           :loading="uploading"
           @click="galleryUploadInputRef?.click()"
@@ -116,8 +117,8 @@ onMounted(() => {
 
     <div v-else-if="images.length === 0" class="text-center py-12 text-surface-500">
       <Icon icon="mdi:image-multiple" class="text-5xl mb-3" />
-      <p class="text-lg">Nenhuma imagem na galeria</p>
-      <p class="text-sm mt-1">Faça upload para começar</p>
+      <p class="text-lg">{{ $t('images.noImages') }}</p>
+      <p class="text-sm mt-1">{{ $t('images.uploadToStart') }}</p>
     </div>
 
     <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
@@ -144,14 +145,14 @@ onMounted(() => {
     </div>
 
     <div v-if="images.length < totalRecords" class="flex justify-center">
-      <Button label="Carregar mais" severity="secondary" :loading="loading" @click="loadMore" />
+      <Button :label="$t('images.loadMore')" severity="secondary" :loading="loading" @click="loadMore" />
     </div>
 
-    <Dialog v-model:visible="deleteDialogVisible" header="Confirmar Exclusão" :modal="true" :style="{ width: '400px' }">
-      <p>Tem certeza que deseja excluir esta imagem?</p>
+    <Dialog v-model:visible="deleteDialogVisible" :header="$t('common.confirmDeletion')" :modal="true" :style="{ width: '400px' }">
+      <p>{{ $t('images.confirmDelete') }}</p>
       <template #footer>
-        <Button label="Cancelar" severity="secondary" @click="deleteDialogVisible = false" />
-        <Button label="Excluir" severity="danger" icon="pi pi-trash" @click="deleteImage" />
+        <Button :label="$t('common.cancel')" severity="secondary" @click="deleteDialogVisible = false" />
+        <Button :label="$t('common.delete')" severity="danger" icon="pi pi-trash" @click="deleteImage" />
       </template>
     </Dialog>
   </div>

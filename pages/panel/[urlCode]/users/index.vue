@@ -12,6 +12,7 @@ const { apiFetch } = useApi()
 const { hasPermission, isOwner } = usePermissions()
 const toast = useToast()
 const { handleError } = useApiError()
+const { t } = useI18n()
 
 const members = ref<any[]>([])
 const loading = ref(true)
@@ -44,7 +45,7 @@ async function deleteMember() {
   if (!memberToDelete.value) return
   try {
     await apiFetch(`/${urlCode.value}/members/${memberToDelete.value.UserID}`, { method: 'DELETE' })
-    toast.add({ severity: 'success', summary: 'Sucesso', detail: 'Membro removido!', life: 3000 })
+    toast.add({ severity: 'success', summary: t('common.success'), detail: t('users.memberRemoved'), life: 3000 })
     deleteDialogVisible.value = false
     fetchMembers()
   } catch (error: any) {
@@ -61,24 +62,24 @@ onMounted(() => {
   <div class="flex flex-col gap-6">
     <div class="flex items-center justify-between flex-wrap gap-4">
       <div>
-        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">Usuários</h1>
+        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">{{ $t('users.title') }}</h1>
         <p class="text-surface-500 mt-1">
-          Gerencie os membros do tenant
-          <Tag :value="`${memberLimit.current}/${memberLimit.max_users} usuários`" severity="info" class="ml-2" />
+          {{ $t('users.subtitle') }}
+          <Tag :value="$t('users.usersCount', { current: memberLimit.current, max: memberLimit.max_users })" severity="info" class="ml-2" />
         </p>
       </div>
       <NuxtLink v-if="(hasPermission('user_m') || isOwner) && memberLimit.can_add" :to="`/panel/${urlCode}/users/invite`">
-        <Button label="Convidar Membro" icon="pi pi-user-plus" />
+        <Button :label="$t('users.inviteMember')" icon="pi pi-user-plus" />
       </NuxtLink>
       <div v-else-if="!memberLimit.can_add && (hasPermission('user_m') || isOwner)" class="text-sm text-orange-600">
-        Limite de membros atingido. Considere fazer upgrade do plano.
+        {{ $t('users.memberLimit') }}
       </div>
     </div>
 
     <Card>
       <template #content>
         <DataTable :value="members" :loading="loading" responsiveLayout="scroll" stripedRows>
-          <Column header="Avatar" style="width: 60px">
+          <Column :header="$t('profile.avatar')" style="width: 60px">
             <template #body="{ data }">
               <img v-if="data.AvatarURL" :src="data.AvatarURL" class="w-10 h-10 rounded-full object-cover" alt="" />
               <div v-else class="w-10 h-10 rounded-full bg-primary text-primary-contrast flex items-center justify-center text-sm font-semibold">
@@ -86,24 +87,24 @@ onMounted(() => {
               </div>
             </template>
           </Column>
-          <Column field="Name" header="Nome" sortable />
-          <Column field="Email" header="Email" />
-          <Column header="Role">
+          <Column field="Name" :header="$t('common.name')" sortable />
+          <Column field="Email" :header="$t('common.email')" />
+          <Column :header="$t('users.role')">
             <template #body="{ data }">
               <Tag :value="data.RoleTitle" severity="info" />
             </template>
           </Column>
-          <Column header="Owner" style="width: 80px">
+          <Column :header="$t('common.owner')" style="width: 80px">
             <template #body="{ data }">
               <Icon v-if="data.IsOwner" icon="mdi:crown" class="text-xl text-yellow-500" />
             </template>
           </Column>
-          <Column header="Status">
+          <Column :header="$t('common.status')">
             <template #body="{ data }">
               <Tag :value="data.Status" :severity="data.Status === 'active' ? 'success' : 'warn'" />
             </template>
           </Column>
-          <Column header="Ações" style="width: 120px">
+          <Column :header="$t('common.actions')" style="width: 120px">
             <template #body="{ data }">
               <div class="flex gap-2">
                 <NuxtLink :to="`/panel/${urlCode}/users/${data.UserID}`">
@@ -125,18 +126,18 @@ onMounted(() => {
           <template #empty>
             <div class="text-center py-8 text-surface-500">
               <Icon icon="mdi:account-group" class="text-4xl mb-2" />
-              <p>Nenhum membro encontrado</p>
+              <p>{{ $t('users.noMembers') }}</p>
             </div>
           </template>
         </DataTable>
       </template>
     </Card>
 
-    <Dialog v-model:visible="deleteDialogVisible" header="Confirmar Remoção" :modal="true" :style="{ width: '400px' }">
-      <p>Tem certeza que deseja remover <strong>{{ memberToDelete?.Name }}</strong> do tenant?</p>
+    <Dialog v-model:visible="deleteDialogVisible" :header="$t('common.confirmRemoval')" :modal="true" :style="{ width: '400px' }">
+      <p>{{ $t('users.confirmRemove', { name: memberToDelete?.Name }) }}</p>
       <template #footer>
-        <Button label="Cancelar" severity="secondary" @click="deleteDialogVisible = false" />
-        <Button label="Remover" severity="danger" icon="pi pi-trash" @click="deleteMember" />
+        <Button :label="$t('common.cancel')" severity="secondary" @click="deleteDialogVisible = false" />
+        <Button :label="$t('common.remove')" severity="danger" icon="pi pi-trash" @click="deleteMember" />
       </template>
     </Dialog>
   </div>

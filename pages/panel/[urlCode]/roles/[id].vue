@@ -11,6 +11,7 @@ const { apiFetch } = useApi()
 const { isOwner } = usePermissions()
 const toast = useToast()
 const { handleError } = useApiError()
+const { t } = useI18n()
 
 const loading = ref(true)
 const saving = ref(false)
@@ -20,22 +21,22 @@ const allPermissions = ref<any[]>([])
 const title = ref('')
 
 // All available permissions for UI
-const permissionDefs = [
-  { slug: 'prod_c', label: 'Criar Produto', module: 'Produtos' },
-  { slug: 'prod_r', label: 'Ler Produto', module: 'Produtos' },
-  { slug: 'prod_u', label: 'Atualizar Produto', module: 'Produtos' },
-  { slug: 'prod_d', label: 'Deletar Produto', module: 'Produtos' },
-  { slug: 'serv_c', label: 'Criar Serviço', module: 'Serviços' },
-  { slug: 'serv_r', label: 'Ler Serviço', module: 'Serviços' },
-  { slug: 'serv_u', label: 'Atualizar Serviço', module: 'Serviços' },
-  { slug: 'serv_d', label: 'Deletar Serviço', module: 'Serviços' },
-  { slug: 'user_m', label: 'Gerenciar Usuários', module: 'Membros' },
-  { slug: 'setg_m', label: 'Gerenciar Configurações', module: 'Configurações' },
-]
+const permissionDefs = computed(() => [
+  { slug: 'prod_c', label: t('roles.prodCreate'), module: t('roles.moduleProducts') },
+  { slug: 'prod_r', label: t('roles.prodRead'), module: t('roles.moduleProducts') },
+  { slug: 'prod_u', label: t('roles.prodUpdate'), module: t('roles.moduleProducts') },
+  { slug: 'prod_d', label: t('roles.prodDelete'), module: t('roles.moduleProducts') },
+  { slug: 'serv_c', label: t('roles.servCreate'), module: t('roles.moduleServices') },
+  { slug: 'serv_r', label: t('roles.servRead'), module: t('roles.moduleServices') },
+  { slug: 'serv_u', label: t('roles.servUpdate'), module: t('roles.moduleServices') },
+  { slug: 'serv_d', label: t('roles.servDelete'), module: t('roles.moduleServices') },
+  { slug: 'user_m', label: t('roles.userManage'), module: t('roles.moduleMembers') },
+  { slug: 'setg_m', label: t('roles.settingsManage'), module: t('roles.moduleSettings') },
+])
 
 const permissionModules = computed(() => {
-  const modules: Record<string, typeof permissionDefs> = {}
-  for (const p of permissionDefs) {
+  const modules: Record<string, any[]> = {}
+  for (const p of permissionDefs.value) {
     if (!modules[p.module]) modules[p.module] = []
     modules[p.module].push(p)
   }
@@ -67,7 +68,7 @@ async function updateTitle() {
       method: 'PUT',
       body: { title: title.value },
     })
-    toast.add({ severity: 'success', summary: 'Sucesso', detail: 'Role atualizada!', life: 3000 })
+    toast.add({ severity: 'success', summary: t('common.success'), detail: t('roles.roleUpdated'), life: 3000 })
   } catch (error: any) {
     handleError(error)
   } finally {
@@ -81,7 +82,7 @@ async function togglePermission(permSlug: string) {
     if (existingPerm) {
       await apiFetch(`/${urlCode.value}/roles/${roleId.value}/permissions/${existingPerm.id}`, { method: 'DELETE' })
       rolePermissions.value = rolePermissions.value.filter((p: any) => p.id !== existingPerm.id)
-      toast.add({ severity: 'info', summary: 'Removida', detail: `Permissão ${permSlug} removida`, life: 2000 })
+      toast.add({ severity: 'info', summary: t('roles.permRemoved'), detail: `${t('roles.permissionWord')} ${permSlug} ${t('roles.permRemoved')}`, life: 2000 })
     } else {
       // We need the permission ID - find it from the slug
       // The API expects permission_id, so we need to figure out the ID
@@ -92,7 +93,7 @@ async function togglePermission(permSlug: string) {
       })
       // Refresh to get updated permissions
       await fetchRole()
-      toast.add({ severity: 'success', summary: 'Adicionada', detail: `Permissão ${permSlug} adicionada`, life: 2000 })
+      toast.add({ severity: 'success', summary: t('roles.permAdded'), detail: `${t('roles.permissionWord')} ${permSlug} ${t('roles.permAdded')}`, life: 2000 })
     }
   } catch (error: any) {
     handleError(error)
@@ -111,8 +112,8 @@ onMounted(() => {
         <Button icon="pi pi-arrow-left" text rounded />
       </NuxtLink>
       <div>
-        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">{{ role?.title || 'Role' }}</h1>
-        <p class="text-surface-500 mt-1">Slug: {{ role?.slug }}</p>
+        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">{{ role?.title || $t('roles.title') }}</h1>
+        <p class="text-surface-500 mt-1">{{ $t('common.slug') }}: {{ role?.slug }}</p>
       </div>
     </div>
 
@@ -123,21 +124,21 @@ onMounted(() => {
     <template v-else-if="role">
       <!-- Edit Title -->
       <Card v-if="isOwner && role.slug !== 'owner'">
-        <template #title>Nome da Role</template>
+        <template #title>{{ $t('roles.roleName') }}</template>
         <template #content>
           <div class="flex items-end gap-4">
             <div class="flex flex-col gap-2 flex-1">
               <InputText v-model="title" class="w-full" />
             </div>
-            <Button label="Salvar" icon="pi pi-check" :loading="saving" @click="updateTitle" />
+            <Button :label="$t('common.save')" icon="pi pi-check" :loading="saving" @click="updateTitle" />
           </div>
         </template>
       </Card>
 
       <!-- Permissions -->
       <Card>
-        <template #title>Permissões</template>
-        <template #subtitle>Marque as permissões que esta role deve ter</template>
+        <template #title>{{ $t('roles.permissions') }}</template>
+        <template #subtitle>{{ $t('roles.permissionsSubtitle') }}</template>
         <template #content>
           <div class="flex flex-col gap-6">
             <div v-for="(perms, moduleName) in permissionModules" :key="moduleName">

@@ -9,6 +9,7 @@ const urlCode = computed(() => route.params.urlCode as string)
 const { apiFetch } = useApi()
 const toast = useToast()
 const { handleError } = useApiError()
+const { t } = useI18n()
 
 const loading = ref(false)
 const roles = ref<any[]>([])
@@ -35,7 +36,7 @@ async function fetchRoles() {
 
 async function inviteMember() {
   if (!form.value.name || !form.value.email || !form.value.password || !form.value.role) {
-    toast.add({ severity: 'warn', summary: 'Atenção', detail: 'Preencha todos os campos', life: 3000 })
+    toast.add({ severity: 'warn', summary: t('common.warning'), detail: t('common.fillAllFields'), life: 3000 })
     return
   }
   loading.value = true
@@ -44,7 +45,7 @@ async function inviteMember() {
       method: 'POST',
       body: form.value,
     })
-    toast.add({ severity: 'success', summary: 'Sucesso', detail: 'Membro adicionado!', life: 3000 })
+    toast.add({ severity: 'success', summary: t('common.success'), detail: t('users.memberAdded'), life: 3000 })
     navigateTo(`/panel/${urlCode.value}/users`)
   } catch (error: any) {
     handleError(error)
@@ -65,8 +66,8 @@ onMounted(() => {
         <Button icon="pi pi-arrow-left" text rounded />
       </NuxtLink>
       <div>
-        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">Convidar Membro</h1>
-        <p class="text-surface-500 mt-1">Adicione um novo membro ao tenant</p>
+        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">{{ $t('users.inviteTitle') }}</h1>
+        <p class="text-surface-500 mt-1">{{ $t('users.inviteSubtitle') }}</p>
       </div>
     </div>
 
@@ -74,28 +75,28 @@ onMounted(() => {
       <template #content>
         <form @submit.prevent="inviteMember" class="flex flex-col gap-4">
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Nome *</label>
-            <InputText v-model="form.name" placeholder="Nome do membro" class="w-full" :disabled="loading" />
+            <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('common.name') }} *</label>
+            <InputText v-model="form.name" :placeholder="$t('users.memberName')" class="w-full" :disabled="loading" />
           </div>
 
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Email *</label>
-            <InputText v-model="form.email" type="email" placeholder="email@exemplo.com" class="w-full" :disabled="loading" />
+            <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('common.email') }} *</label>
+            <InputText v-model="form.email" type="email" :placeholder="$t('auth.emailPlaceholder')" class="w-full" :disabled="loading" />
           </div>
 
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Senha *</label>
+            <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('common.password') }} *</label>
             <Password v-model="form.password" :feedback="false" toggleMask class="w-full" inputClass="w-full" :disabled="loading" />
           </div>
 
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Role *</label>
+            <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('users.role') }} *</label>
             <Select
               v-model="form.role"
               :options="roles"
               optionLabel="title"
               optionValue="slug"
-              placeholder="Selecione uma role"
+              :placeholder="$t('users.selectRole')"
               class="w-full"
               :loading="loadingRoles"
               :disabled="loading"
@@ -103,9 +104,9 @@ onMounted(() => {
           </div>
 
           <div class="flex gap-3 mt-2">
-            <Button type="submit" label="Convidar" icon="pi pi-user-plus" :loading="loading" />
+            <Button type="submit" :label="$t('users.invite')" icon="pi pi-user-plus" :loading="loading" />
             <NuxtLink :to="`/panel/${urlCode}/users`">
-              <Button label="Cancelar" severity="secondary" />
+              <Button :label="$t('common.cancel')" severity="secondary" />
             </NuxtLink>
           </div>
         </form>

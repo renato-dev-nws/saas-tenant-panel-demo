@@ -13,6 +13,7 @@ const { apiFetch } = useApi()
 const { canDo } = usePermissions()
 const toast = useToast()
 const { handleError } = useApiError()
+const { t } = useI18n()
 
 const loading = ref(true)
 const saving = ref(false)
@@ -55,7 +56,7 @@ async function saveService() {
       method: 'PUT',
       body: form.value,
     })
-    toast.add({ severity: 'success', summary: 'Sucesso', detail: 'Serviço atualizado!', life: 3000 })
+    toast.add({ severity: 'success', summary: t('common.success'), detail: t('services.serviceUpdated'), life: 3000 })
     editing.value = false
     fetchService()
   } catch (error: any) {
@@ -76,7 +77,7 @@ async function uploadImage(event: any) {
       method: 'POST',
       body: formData,
     })
-    toast.add({ severity: 'success', summary: 'Sucesso', detail: 'Imagem atualizada!', life: 3000 })
+    toast.add({ severity: 'success', summary: t('common.success'), detail: t('services.imageUpdated'), life: 3000 })
     fetchService()
   } catch (error: any) {
     handleError(error)
@@ -101,11 +102,11 @@ onMounted(() => {
         <Button icon="pi pi-arrow-left" text rounded />
       </NuxtLink>
       <div class="flex-1">
-        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">{{ service?.name || 'Serviço' }}</h1>
+        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">{{ service?.name || $t('menu.services') }}</h1>
       </div>
       <Button
         v-if="canDo('services', 'serv_u') && !editing"
-        label="Editar"
+        :label="$t('common.edit')"
         icon="pi pi-pencil"
         @click="editing = true"
       />
@@ -118,7 +119,7 @@ onMounted(() => {
     <template v-else-if="service">
       <!-- Image -->
       <Card>
-        <template #title>Imagem</template>
+        <template #title>{{ $t('common.image') }}</template>
         <template #content>
           <div class="flex items-center gap-4">
             <img v-if="service.image_url" :src="service.image_url" alt="" class="w-32 h-32 rounded-lg object-cover" />
@@ -127,7 +128,7 @@ onMounted(() => {
             </div>
             <div v-if="canDo('services', 'serv_u')">
               <input ref="serviceImageInputRef" type="file" accept="image/*" class="hidden" @change="uploadImage" />
-              <Button label="Upload Imagem" icon="pi pi-upload" severity="secondary" :loading="uploading" @click="serviceImageInputRef?.click()" />
+              <Button :label="$t('services.uploadImage')" icon="pi pi-upload" severity="secondary" :loading="uploading" @click="serviceImageInputRef?.click()" />
             </div>
           </div>
         </template>
@@ -135,27 +136,27 @@ onMounted(() => {
 
       <!-- View Mode -->
       <Card v-if="!editing">
-        <template #title>Detalhes do Serviço</template>
+        <template #title>{{ $t('services.serviceDetails') }}</template>
         <template #content>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <p class="text-sm text-surface-500">Nome</p>
+              <p class="text-sm text-surface-500">{{ $t('common.name') }}</p>
               <p class="font-medium text-surface-800 dark:text-surface-100">{{ service.name }}</p>
             </div>
             <div>
-              <p class="text-sm text-surface-500">Preço</p>
+              <p class="text-sm text-surface-500">{{ $t('common.price') }}</p>
               <p class="font-medium text-surface-800 dark:text-surface-100">{{ formatPrice(service.price) }}</p>
             </div>
             <div>
-              <p class="text-sm text-surface-500">Duração</p>
+              <p class="text-sm text-surface-500">{{ $t('services.duration') }}</p>
               <p class="font-medium text-surface-800 dark:text-surface-100">{{ service.duration ? `${service.duration} min` : '-' }}</p>
             </div>
             <div>
-              <p class="text-sm text-surface-500">Status</p>
-              <Tag :value="service.is_active ? 'Ativo' : 'Inativo'" :severity="service.is_active ? 'success' : 'warn'" />
+              <p class="text-sm text-surface-500">{{ $t('common.status') }}</p>
+              <Tag :value="service.is_active ? $t('common.active') : $t('common.inactive')" :severity="service.is_active ? 'success' : 'warn'" />
             </div>
             <div class="md:col-span-2" v-if="service.description">
-              <p class="text-sm text-surface-500">Descrição</p>
+              <p class="text-sm text-surface-500">{{ $t('common.description') }}</p>
               <p class="text-surface-800 dark:text-surface-100">{{ service.description }}</p>
             </div>
           </div>
@@ -164,34 +165,34 @@ onMounted(() => {
 
       <!-- Edit Mode -->
       <Card v-else>
-        <template #title>Editar Serviço</template>
+        <template #title>{{ $t('services.editService') }}</template>
         <template #content>
           <form @submit.prevent="saveService" class="flex flex-col gap-4">
             <div class="flex flex-col gap-2">
-              <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Nome *</label>
+              <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('common.name') }} *</label>
               <InputText v-model="form.name" class="w-full" />
             </div>
             <div class="flex flex-col gap-2">
-              <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Descrição</label>
+              <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('common.description') }}</label>
               <Textarea v-model="form.description" rows="4" class="w-full" />
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="flex flex-col gap-2">
-                <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Preço *</label>
+                <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('common.price') }} *</label>
                 <InputNumber v-model="form.price" mode="currency" currency="BRL" locale="pt-BR" :min="0" class="w-full" />
               </div>
               <div class="flex flex-col gap-2">
-                <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Duração (min)</label>
+                <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('services.durationMin') }}</label>
                 <InputNumber v-model="form.duration" :min="0" suffix=" min" class="w-full" />
               </div>
             </div>
             <div class="flex flex-col gap-2">
-              <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Ativo</label>
+              <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('common.active') }}</label>
               <ToggleSwitch v-model="form.is_active" />
             </div>
             <div class="flex gap-3 mt-2">
-              <Button type="submit" label="Salvar" icon="pi pi-check" :loading="saving" />
-              <Button label="Cancelar" severity="secondary" @click="editing = false" />
+              <Button type="submit" :label="$t('common.save')" icon="pi pi-check" :loading="saving" />
+              <Button :label="$t('common.cancel')" severity="secondary" @click="editing = false" />
             </div>
           </form>
         </template>

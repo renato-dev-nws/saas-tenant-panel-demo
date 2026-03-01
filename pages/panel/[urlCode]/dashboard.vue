@@ -11,6 +11,7 @@ const urlCode = computed(() => route.params.urlCode as string)
 const bootstrapStore = useBootstrapStore()
 const { hasFeature } = usePermissions()
 const { apiFetch } = useApi()
+const { t } = useI18n()
 
 const stats = ref({
   members: 0,
@@ -50,9 +51,9 @@ async function fetchStats() {
 
 const statCards = computed(() => {
   const cards = [
-    { label: 'Membros', value: stats.value.members, icon: 'mdi:account-group', color: 'text-blue-500', visible: true },
-    { label: 'Produtos', value: stats.value.products, icon: 'mdi:package-variant-closed', color: 'text-orange-500', visible: hasFeature('products') },
-    { label: 'Serviços', value: stats.value.services, icon: 'mdi:tools', color: 'text-green-500', visible: hasFeature('services') },
+    { label: t('dashboard.members'), value: stats.value.members, icon: 'mdi:account-group', color: 'text-blue-500', visible: true },
+    { label: t('dashboard.products'), value: stats.value.products, icon: 'mdi:package-variant-closed', color: 'text-orange-500', visible: hasFeature('products') },
+    { label: t('dashboard.services'), value: stats.value.services, icon: 'mdi:tools', color: 'text-green-500', visible: hasFeature('services') },
   ]
   return cards.filter(c => c.visible)
 })
@@ -66,9 +67,9 @@ onMounted(() => {
   <div class="flex flex-col gap-6">
     <!-- Page Header -->
     <div>
-      <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">Dashboard</h1>
+      <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">{{ $t('dashboard.title') }}</h1>
       <p class="text-surface-500 mt-1">
-        Bem-vindo ao painel de <strong>{{ bootstrapStore.tenant?.name || 'seu tenant' }}</strong>
+        {{ $t('dashboard.welcome') }} <strong>{{ bootstrapStore.tenant?.name || $t('dashboard.yourTenant') }}</strong>
         <Tag :value="bootstrapStore.plan?.name || ''" severity="info" class="ml-2" />
       </p>
     </div>
@@ -95,31 +96,31 @@ onMounted(() => {
 
     <!-- Tenant Info -->
     <Card>
-      <template #title>Informações do Tenant</template>
+      <template #title>{{ $t('dashboard.tenantInfo') }}</template>
       <template #content>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <p class="text-sm text-surface-500">Nome</p>
+            <p class="text-sm text-surface-500">{{ $t('common.name') }}</p>
             <p class="font-medium text-surface-800 dark:text-surface-100">{{ bootstrapStore.tenant?.name }}</p>
           </div>
           <div>
-            <p class="text-sm text-surface-500">Subdomínio</p>
+            <p class="text-sm text-surface-500">{{ $t('dashboard.subdomain') }}</p>
             <p class="font-medium text-surface-800 dark:text-surface-100">{{ bootstrapStore.tenant?.subdomain }}</p>
           </div>
           <div>
-            <p class="text-sm text-surface-500">Plano</p>
+            <p class="text-sm text-surface-500">{{ $t('dashboard.plan') }}</p>
             <p class="font-medium text-surface-800 dark:text-surface-100">{{ bootstrapStore.plan?.name }}</p>
           </div>
           <div>
-            <p class="text-sm text-surface-500">Status</p>
+            <p class="text-sm text-surface-500">{{ $t('common.status') }}</p>
             <Tag :value="bootstrapStore.tenant?.status || 'active'" :severity="bootstrapStore.tenant?.status === 'active' ? 'success' : 'warn'" />
           </div>
           <div>
-            <p class="text-sm text-surface-500">Tipo</p>
-            <p class="font-medium text-surface-800 dark:text-surface-100">{{ bootstrapStore.tenant?.is_company ? 'Empresa' : 'Individual' }}</p>
+            <p class="text-sm text-surface-500">{{ $t('dashboard.type') }}</p>
+            <p class="font-medium text-surface-800 dark:text-surface-100">{{ bootstrapStore.tenant?.is_company ? $t('dashboard.company') : $t('dashboard.individual') }}</p>
           </div>
           <div>
-            <p class="text-sm text-surface-500">Máx. Usuários</p>
+            <p class="text-sm text-surface-500">{{ $t('dashboard.maxUsers') }}</p>
             <p class="font-medium text-surface-800 dark:text-surface-100">{{ bootstrapStore.plan?.max_users }}</p>
           </div>
         </div>

@@ -31,8 +31,8 @@ async function switchTo(urlCode: string) {
 <template>
   <div class="flex flex-col gap-6 max-w-xl">
     <div>
-      <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">Trocar Tenant</h1>
-      <p class="text-surface-500 mt-1">Selecione a organização que deseja acessar</p>
+      <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">{{ $t('switchTenant.title') }}</h1>
+      <p class="text-surface-500 mt-1">{{ $t('switchTenant.subtitle') }}</p>
     </div>
 
     <div class="flex flex-col gap-3">
@@ -51,9 +51,9 @@ async function switchTo(urlCode: string) {
         <Icon icon="mdi:domain" class="text-2xl" :class="bootstrapStore.tenant?.url_code === t.url_code ? 'text-primary' : 'text-surface-400'" />
         <div class="flex-1">
           <p class="font-semibold text-surface-800 dark:text-surface-100">{{ t.name }}</p>
-          <p class="text-xs text-surface-500">{{ t.is_owner ? 'Owner' : 'Membro' }}</p>
+          <p class="text-xs text-surface-500">{{ t.is_owner ? $t('common.owner') : $t('common.member') }}</p>
         </div>
-        <Tag v-if="bootstrapStore.tenant?.url_code === t.url_code" value="Atual" severity="success" />
+        <Tag v-if="bootstrapStore.tenant?.url_code === t.url_code" :value="$t('common.current')" severity="success" />
       </button>
     </div>
   </div>

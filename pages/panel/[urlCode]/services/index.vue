@@ -12,6 +12,7 @@ const { apiFetch } = useApi()
 const { canDo } = usePermissions()
 const toast = useToast()
 const { handleError } = useApiError()
+const { t } = useI18n()
 
 const services = ref<any[]>([])
 const totalRecords = ref(0)
@@ -55,7 +56,7 @@ async function deleteService() {
   if (!serviceToDelete.value) return
   try {
     await apiFetch(`/${urlCode.value}/services/${serviceToDelete.value.id}`, { method: 'DELETE' })
-    toast.add({ severity: 'success', summary: 'Sucesso', detail: 'Serviço excluído!', life: 3000 })
+    toast.add({ severity: 'success', summary: t('common.success'), detail: t('services.serviceDeleted'), life: 3000 })
     deleteDialogVisible.value = false
     fetchServices()
   } catch (error: any) {
@@ -72,11 +73,11 @@ onMounted(() => {
   <div class="flex flex-col gap-6">
     <div class="flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">Serviços</h1>
-        <p class="text-surface-500 mt-1">Gerencie seus serviços</p>
+        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">{{ $t('services.title') }}</h1>
+        <p class="text-surface-500 mt-1">{{ $t('services.subtitle') }}</p>
       </div>
       <NuxtLink v-if="canDo('services', 'serv_c')" :to="`/panel/${urlCode}/services/create`">
-        <Button label="Novo Serviço" icon="pi pi-plus" />
+        <Button :label="$t('services.newService')" icon="pi pi-plus" />
       </NuxtLink>
     </div>
 
@@ -94,7 +95,7 @@ onMounted(() => {
           @page="onPageChange"
           stripedRows
         >
-          <Column header="Imagem" style="width: 80px">
+          <Column :header="$t('common.image')" style="width: 80px">
             <template #body="{ data }">
               <img v-if="data.image_url" :src="data.image_url" class="w-12 h-12 rounded object-cover" alt="" />
               <div v-else class="w-12 h-12 rounded bg-surface-200 dark:bg-surface-700 flex items-center justify-center">
@@ -102,19 +103,19 @@ onMounted(() => {
               </div>
             </template>
           </Column>
-          <Column field="name" header="Nome" sortable />
-          <Column header="Preço">
+          <Column field="name" :header="$t('common.name')" sortable />
+          <Column :header="$t('common.price')">
             <template #body="{ data }">{{ formatPrice(data.price) }}</template>
           </Column>
-          <Column header="Duração">
+          <Column :header="$t('services.duration')">
             <template #body="{ data }">{{ data.duration ? `${data.duration} min` : '-' }}</template>
           </Column>
-          <Column header="Status">
+          <Column :header="$t('common.status')">
             <template #body="{ data }">
-              <Tag :value="data.is_active ? 'Ativo' : 'Inativo'" :severity="data.is_active ? 'success' : 'warn'" />
+              <Tag :value="data.is_active ? $t('common.active') : $t('common.inactive')" :severity="data.is_active ? 'success' : 'warn'" />
             </template>
           </Column>
-          <Column header="Ações" style="width: 150px">
+          <Column :header="$t('common.actions')" style="width: 150px">
             <template #body="{ data }">
               <div class="flex gap-2">
                 <NuxtLink :to="`/panel/${urlCode}/services/${data.id}`">
@@ -136,18 +137,18 @@ onMounted(() => {
           <template #empty>
             <div class="text-center py-8 text-surface-500">
               <Icon icon="mdi:tools" class="text-4xl mb-2" />
-              <p>Nenhum serviço encontrado</p>
+              <p>{{ $t('services.noServices') }}</p>
             </div>
           </template>
         </DataTable>
       </template>
     </Card>
 
-    <Dialog v-model:visible="deleteDialogVisible" header="Confirmar Exclusão" :modal="true" :style="{ width: '400px' }">
-      <p>Tem certeza que deseja excluir o serviço <strong>{{ serviceToDelete?.name }}</strong>?</p>
+    <Dialog v-model:visible="deleteDialogVisible" :header="$t('common.confirmDeletion')" :modal="true" :style="{ width: '400px' }">
+      <p>{{ $t('services.confirmDelete') }} <strong>{{ serviceToDelete?.name }}</strong>?</p>
       <template #footer>
-        <Button label="Cancelar" severity="secondary" @click="deleteDialogVisible = false" />
-        <Button label="Excluir" severity="danger" icon="pi pi-trash" @click="deleteService" />
+        <Button :label="$t('common.cancel')" severity="secondary" @click="deleteDialogVisible = false" />
+        <Button :label="$t('common.delete')" severity="danger" icon="pi pi-trash" @click="deleteService" />
       </template>
     </Dialog>
   </div>

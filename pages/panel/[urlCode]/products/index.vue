@@ -12,6 +12,7 @@ const { apiFetch } = useApi()
 const { canDo, isOwner } = usePermissions()
 const toast = useToast()
 const { handleError } = useApiError()
+const { t } = useI18n()
 
 const products = ref<any[]>([])
 const totalRecords = ref(0)
@@ -55,7 +56,7 @@ async function deleteProduct() {
   if (!productToDelete.value) return
   try {
     await apiFetch(`/${urlCode.value}/products/${productToDelete.value.id}`, { method: 'DELETE' })
-    toast.add({ severity: 'success', summary: 'Sucesso', detail: 'Produto excluído!', life: 3000 })
+    toast.add({ severity: 'success', summary: t('common.success'), detail: t('products.productDeleted'), life: 3000 })
     deleteDialogVisible.value = false
     fetchProducts()
   } catch (error: any) {
@@ -72,11 +73,11 @@ onMounted(() => {
   <div class="flex flex-col gap-6">
     <div class="flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">Produtos</h1>
-        <p class="text-surface-500 mt-1">Gerencie seus produtos</p>
+        <h1 class="text-2xl font-bold text-surface-800 dark:text-surface-100">{{ $t('products.title') }}</h1>
+        <p class="text-surface-500 mt-1">{{ $t('products.subtitle') }}</p>
       </div>
       <NuxtLink v-if="canDo('products', 'prod_c')" :to="`/panel/${urlCode}/products/create`">
-        <Button label="Novo Produto" icon="pi pi-plus" />
+        <Button :label="$t('products.newProduct')" icon="pi pi-plus" />
       </NuxtLink>
     </div>
 
@@ -94,7 +95,7 @@ onMounted(() => {
           @page="onPageChange"
           stripedRows
         >
-          <Column header="Imagem" style="width: 80px">
+          <Column :header="$t('common.image')" style="width: 80px">
             <template #body="{ data }">
               <img v-if="data.image_url" :src="data.image_url" class="w-12 h-12 rounded object-cover" alt="" />
               <div v-else class="w-12 h-12 rounded bg-surface-200 dark:bg-surface-700 flex items-center justify-center">
@@ -102,18 +103,18 @@ onMounted(() => {
               </div>
             </template>
           </Column>
-          <Column field="name" header="Nome" sortable />
-          <Column header="Preço" sortable>
+          <Column field="name" :header="$t('common.name')" sortable />
+          <Column :header="$t('common.price')" sortable>
             <template #body="{ data }">{{ formatPrice(data.price) }}</template>
           </Column>
           <Column field="sku" header="SKU" />
           <Column field="stock" header="Estoque" />
-          <Column header="Status">
+          <Column :header="$t('common.status')">
             <template #body="{ data }">
-              <Tag :value="data.is_active ? 'Ativo' : 'Inativo'" :severity="data.is_active ? 'success' : 'warn'" />
+              <Tag :value="data.is_active ? $t('common.active') : $t('common.inactive')" :severity="data.is_active ? 'success' : 'warn'" />
             </template>
           </Column>
-          <Column header="Ações" style="width: 150px">
+          <Column :header="$t('common.actions')" style="width: 150px">
             <template #body="{ data }">
               <div class="flex gap-2">
                 <NuxtLink :to="`/panel/${urlCode}/products/${data.id}`">
@@ -138,7 +139,7 @@ onMounted(() => {
           <template #empty>
             <div class="text-center py-8 text-surface-500">
               <Icon icon="mdi:package-variant-closed" class="text-4xl mb-2" />
-              <p>Nenhum produto encontrado</p>
+              <p>{{ $t('products.noProducts') }}</p>
             </div>
           </template>
         </DataTable>
@@ -146,11 +147,11 @@ onMounted(() => {
     </Card>
 
     <!-- Delete Dialog -->
-    <Dialog v-model:visible="deleteDialogVisible" header="Confirmar Exclusão" :modal="true" :style="{ width: '400px' }">
-      <p>Tem certeza que deseja excluir o produto <strong>{{ productToDelete?.name }}</strong>?</p>
+    <Dialog v-model:visible="deleteDialogVisible" :header="$t('common.confirmDeletion')" :modal="true" :style="{ width: '400px' }">
+      <p>{{ $t('products.confirmDelete') }} <strong>{{ productToDelete?.name }}</strong>?</p>
       <template #footer>
-        <Button label="Cancelar" severity="secondary" @click="deleteDialogVisible = false" />
-        <Button label="Excluir" severity="danger" icon="pi pi-trash" @click="deleteProduct" />
+        <Button :label="$t('common.cancel')" severity="secondary" @click="deleteDialogVisible = false" />
+        <Button :label="$t('common.delete')" severity="danger" icon="pi pi-trash" @click="deleteProduct" />
       </template>
     </Dialog>
   </div>

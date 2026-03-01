@@ -7,6 +7,7 @@ const bootstrapStore = useBootstrapStore()
 const authStore = useAuthStore()
 const { hasFeature, hasPermission, isOwner } = usePermissions()
 const { mode, setMode, applyTheme } = useTheme()
+const { t } = useI18n()
 
 const sidebarOpen = ref(true)
 const sidebarCollapsed = ref(false)
@@ -22,23 +23,22 @@ const logoSrc = computed(() => {
 
 const menuItems = computed(() => {
   const items = [
-    { label: 'Dashboard', icon: 'mdi:view-dashboard', to: `/panel/${urlCode.value}/dashboard`, visible: true },
-    { label: 'Produtos', icon: 'mdi:package-variant-closed', to: `/panel/${urlCode.value}/products`, visible: hasFeature('products') },
-    { label: 'Serviços', icon: 'mdi:tools', to: `/panel/${urlCode.value}/services`, visible: hasFeature('services') },
-    { label: 'Usuários', icon: 'mdi:account-group', to: `/panel/${urlCode.value}/users`, visible: hasPermission('user_m') || isOwner.value },
-    { label: 'App Users', icon: 'mdi:account-multiple', to: `/panel/${urlCode.value}/app-users`, visible: true },
-    { label: 'Galeria', icon: 'mdi:image-multiple', to: `/panel/${urlCode.value}/images`, visible: true },
-    { label: 'Roles', icon: 'mdi:shield-account', to: `/panel/${urlCode.value}/roles`, visible: isOwner.value },
-    { label: 'Configurações', icon: 'mdi:cog', to: `/panel/${urlCode.value}/settings`, visible: hasPermission('setg_m') || isOwner.value },
+    { label: t('menu.dashboard'), icon: 'mdi:view-dashboard', to: `/panel/${urlCode.value}/dashboard`, visible: true },
+    { label: t('menu.products'), icon: 'mdi:package-variant-closed', to: `/panel/${urlCode.value}/products`, visible: hasFeature('products') },
+    { label: t('menu.services'), icon: 'mdi:tools', to: `/panel/${urlCode.value}/services`, visible: hasFeature('services') },
+    { label: t('menu.users'), icon: 'mdi:account-group', to: `/panel/${urlCode.value}/users`, visible: hasPermission('user_m') || isOwner.value },
+    { label: t('menu.appUsers'), icon: 'mdi:account-multiple', to: `/panel/${urlCode.value}/app-users`, visible: true },
+    { label: t('menu.roles'), icon: 'mdi:shield-account', to: `/panel/${urlCode.value}/roles`, visible: isOwner.value },
+    { label: t('menu.settings'), icon: 'mdi:cog', to: `/panel/${urlCode.value}/settings`, visible: hasPermission('setg_m') || isOwner.value },
   ]
   return items.filter(item => item.visible)
 })
 
-const themeModes = [
-  { value: 'light' as const, icon: 'mdi:weather-sunny', label: 'Claro' },
-  { value: 'dark' as const, icon: 'mdi:weather-night', label: 'Escuro' },
-  { value: 'system' as const, icon: 'mdi:monitor', label: 'Sistema' },
-]
+const themeModes = computed(() => [
+  { value: 'light' as const, icon: 'mdi:weather-sunny', label: t('theme.light') },
+  { value: 'dark' as const, icon: 'mdi:weather-night', label: t('theme.dark') },
+  { value: 'system' as const, icon: 'mdi:monitor', label: t('theme.system') },
+])
 
 const userInitials = computed(() => {
   const name = authStore.user?.name || ''
@@ -119,22 +119,8 @@ watch(() => bootstrapStore.layoutSettings, (settings) => {
 
       <div class="flex-1" />
 
-      <!-- Right: Theme + Avatar -->
+      <!-- Right: Avatar -->
       <div class="flex items-center gap-2">
-        <!-- Theme Switcher -->
-        <div class="flex items-center bg-surface-100 dark:bg-surface-800 rounded-full p-1 gap-0.5">
-          <button
-            v-for="tm in themeModes"
-            :key="tm.value"
-            class="w-8 h-8 flex items-center justify-center rounded-full transition-colors"
-            :class="mode === tm.value ? 'bg-primary text-primary-contrast' : 'text-surface-600 dark:text-surface-400 hover:text-surface-900 dark:hover:text-surface-100'"
-            :title="tm.label"
-            @click="setMode(tm.value)"
-          >
-            <Icon :icon="tm.icon" class="text-base" />
-          </button>
-        </div>
-
         <!-- Avatar Menu -->
         <div class="relative">
           <button
@@ -164,7 +150,7 @@ watch(() => bootstrapStore.layoutSettings, (settings) => {
               :to="`/panel/${urlCode}/switch-tenant`"
             >
               <Icon icon="mdi:swap-horizontal" class="text-lg" />
-              Trocar Tenant
+              {{ $t('menu.switchTenant') }}
             </NuxtLink>
 
             <NuxtLink
@@ -173,16 +159,33 @@ watch(() => bootstrapStore.layoutSettings, (settings) => {
               @click="avatarMenuVisible = false"
             >
               <Icon icon="mdi:account-circle" class="text-lg" />
-              Meu Perfil
+              {{ $t('menu.myProfile') }}
             </NuxtLink>
 
-            <div class="border-t border-surface-200 dark:border-surface-700 mt-1 pt-1">
+            <!-- Theme Switcher -->
+            <div class="px-4 py-2 border-t border-surface-200 dark:border-surface-700">
+              <p class="text-xs text-surface-500 mb-2">{{ $t('theme.label') }}</p>
+              <div class="flex items-center bg-surface-100 dark:bg-surface-800 rounded-full p-1 gap-0.5">
+                <button
+                  v-for="tm in themeModes"
+                  :key="tm.value"
+                  class="flex-1 h-8 flex items-center justify-center rounded-full transition-colors"
+                  :class="mode === tm.value ? 'bg-primary text-primary-contrast' : 'text-surface-600 dark:text-surface-400 hover:text-surface-900 dark:hover:text-surface-100'"
+                  :title="tm.label"
+                  @click="setMode(tm.value)"
+                >
+                  <Icon :icon="tm.icon" class="text-base" />
+                </button>
+              </div>
+            </div>
+
+            <div class="border-t border-surface-200 dark:border-surface-700 pt-1">
               <button
                 class="flex items-center gap-3 w-full px-4 py-2 text-sm text-red-600 hover:bg-surface-100 dark:hover:bg-surface-800"
                 @click="handleLogout"
               >
                 <Icon icon="mdi:logout" class="text-lg" />
-                Sair
+                {{ $t('auth.logout') }}
               </button>
             </div>
           </div>
