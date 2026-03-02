@@ -10,6 +10,9 @@ const { apiFetch } = useApi()
 const toast = useToast()
 const { handleError } = useApiError()
 const { t } = useI18n()
+const bootstrapStore = useBootstrapStore()
+const isMultilang = computed(() => bootstrapStore.plan?.is_multilang ?? false)
+const systemLocale = computed(() => bootstrapStore.settings.language || 'pt-BR')
 
 const loading = ref(false)
 const form = ref({
@@ -18,6 +21,21 @@ const form = ref({
   price: 0,
   duration: null as number | null,
 })
+const translations = ref({
+  name: {} as Record<string, string>,
+  description: {} as Record<string, string>,
+})
+
+function buildPayload() {
+  const payload: any = { ...form.value }
+  if (isMultilang.value) {
+    payload.translations = {
+      name: { ...translations.value.name, [systemLocale.value]: form.value.name },
+      description: { ...translations.value.description, [systemLocale.value]: form.value.description },
+    }
+  }
+  return payload
+}
 
 async function createService() {
   if (!form.value.name) {
@@ -28,7 +46,7 @@ async function createService() {
   try {
     const data = await apiFetch<any>(`/${urlCode.value}/services`, {
       method: 'POST',
-      body: form.value,
+      body: buildPayload(),
     })
     toast.add({ severity: 'success', summary: t('common.success'), detail: t('services.serviceCreated'), life: 3000 })
     navigateTo(`/panel/${urlCode.value}/services/${data.id}`)
@@ -55,15 +73,28 @@ async function createService() {
     <Card>
       <template #content>
         <form @submit.prevent="createService" class="flex flex-col gap-4">
-          <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('common.name') }} *</label>
-            <InputText v-model="form.name" :placeholder="$t('services.serviceName')" class="w-full" :disabled="loading" />
-          </div>
+          <TranslatableField
+            v-model="form.name"
+            v-model:translations="translations.name"
+            field="name"
+            :label="$t('common.name')"
+            :is-multilang="isMultilang"
+            :system-locale="systemLocale"
+            :placeholder="$t('services.serviceName')"
+            :required="true"
+            :disabled="loading"
+          />
 
-          <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('common.description') }}</label>
-            <Textarea v-model="form.description" :placeholder="$t('services.serviceName')" rows="4" class="w-full" :disabled="loading" />
-          </div>
+          <TranslatableField
+            v-model="form.description"
+            v-model:translations="translations.description"
+            field="description"
+            :label="$t('common.description')"
+            :is-multilang="isMultilang"
+            :system-locale="systemLocale"
+            type="textarea"
+            :disabled="loading"
+          />
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="flex flex-col gap-2">

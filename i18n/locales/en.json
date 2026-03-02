@@ -307,6 +307,18 @@
     "loadMore": "Load more",
     "imageUploaded": "Image uploaded!",
     "imageDeleted": "Image deleted!",
-    "confirmDelete": "Are you sure you want to delete this image?"
+    "confirmDelete": "Are you sure you want to delete this image?",
+    "imagesSection": "Images",
+    "noImagesYet": "No images added yet",
+    "noTitle": "No title",
+    "titleUpdated": "Title updated!",
+    "imagesUploaded": "Images uploaded!",
+    "uploadImages": "Upload images",
+    "dragDrop": "Drag and drop images here",
+    "orClick": "or click to select",
+    "maxImages": "Maximum 10 images",
+    "imageTitle": "Title",
+    "imageSelected": "image selected",
+    "imagesSelected": "images selected"
   }
 }

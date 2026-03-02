@@ -307,6 +307,18 @@
     "loadMore": "Carregar mais",
     "imageUploaded": "Imagem enviada!",
     "imageDeleted": "Imagem excluída!",
-    "confirmDelete": "Tem a certeza de que pretende excluir esta imagem?"
+    "confirmDelete": "Tem a certeza de que pretende excluir esta imagem?",
+    "imagesSection": "Imagens",
+    "noImagesYet": "Nenhuma imagem adicionada ainda",
+    "noTitle": "Sem título",
+    "titleUpdated": "Título atualizado!",
+    "imagesUploaded": "Imagens enviadas!",
+    "uploadImages": "Enviar imagens",
+    "dragDrop": "Arraste e solte imagens aqui",
+    "orClick": "ou clique para selecionar",
+    "maxImages": "Máximo de 10 imagens",
+    "imageTitle": "Título",
+    "imageSelected": "imagem selecionada",
+    "imagesSelected": "imagens selecionadas"
   }
 }

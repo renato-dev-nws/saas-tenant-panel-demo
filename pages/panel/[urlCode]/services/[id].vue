@@ -14,12 +14,13 @@ const { canDo } = usePermissions()
 const toast = useToast()
 const { handleError } = useApiError()
 const { t } = useI18n()
+const bootstrapStore = useBootstrapStore()
+const isMultilang = computed(() => bootstrapStore.plan?.is_multilang ?? false)
+const systemLocale = computed(() => bootstrapStore.settings.language || 'pt-BR')
 
 const loading = ref(true)
 const saving = ref(false)
-const uploading = ref(false)
 const editing = ref(false)
-const serviceImageInputRef = ref<HTMLInputElement | null>(null)
 
 const service = ref<any>(null)
 const form = ref({
@@ -28,6 +29,10 @@ const form = ref({
   price: 0,
   duration: null as number | null,
   is_active: true,
+})
+const translations = ref({
+  name: {} as Record<string, string>,
+  description: {} as Record<string, string>,
 })
 
 async function fetchService() {
@@ -42,6 +47,10 @@ async function fetchService() {
       duration: data.duration,
       is_active: data.is_active,
     }
+    translations.value = {
+      name: data.translations?.name || {},
+      description: data.translations?.description || {},
+    }
   } catch (error: any) {
     handleError(error)
   } finally {
@@ -49,12 +58,23 @@ async function fetchService() {
   }
 }
 
+function buildPayload() {
+  const payload: any = { ...form.value }
+  if (isMultilang.value) {
+    payload.translations = {
+      name: { ...translations.value.name, [systemLocale.value]: form.value.name },
+      description: { ...translations.value.description, [systemLocale.value]: form.value.description },
+    }
+  }
+  return payload
+}
+
 async function saveService() {
   saving.value = true
   try {
     await apiFetch(`/${urlCode.value}/services/${serviceId.value}`, {
       method: 'PUT',
-      body: form.value,
+      body: buildPayload(),
     })
     toast.add({ severity: 'success', summary: t('common.success'), detail: t('services.serviceUpdated'), life: 3000 })
     editing.value = false
@@ -63,26 +83,6 @@ async function saveService() {
     handleError(error)
   } finally {
     saving.value = false
-  }
-}
-
-async function uploadImage(event: any) {
-  const file = event.target?.files?.[0]
-  if (!file) return
-  uploading.value = true
-  try {
-    const formData = new FormData()
-    formData.append('image', file)
-    await apiFetch(`/${urlCode.value}/services/${serviceId.value}/image`, {
-      method: 'POST',
-      body: formData,
-    })
-    toast.add({ severity: 'success', summary: t('common.success'), detail: t('services.imageUpdated'), life: 3000 })
-    fetchService()
-  } catch (error: any) {
-    handleError(error)
-  } finally {
-    uploading.value = false
   }
 }
 
@@ -117,23 +117,6 @@ onMounted(() => {
     </div>
 
     <template v-else-if="service">
-      <!-- Image -->
-      <Card>
-        <template #title>{{ $t('common.image') }}</template>
-        <template #content>
-          <div class="flex items-center gap-4">
-            <img v-if="service.image_url" :src="service.image_url" alt="" class="w-32 h-32 rounded-lg object-cover" />
-            <div v-else class="w-32 h-32 rounded-lg bg-surface-200 dark:bg-surface-700 flex items-center justify-center">
-              <Icon icon="mdi:image-off" class="text-3xl text-surface-400" />
-            </div>
-            <div v-if="canDo('services', 'serv_u')">
-              <input ref="serviceImageInputRef" type="file" accept="image/*" class="hidden" @change="uploadImage" />
-              <Button :label="$t('services.uploadImage')" icon="pi pi-upload" severity="secondary" :loading="uploading" @click="serviceImageInputRef?.click()" />
-            </div>
-          </div>
-        </template>
-      </Card>
-
       <!-- View Mode -->
       <Card v-if="!editing">
         <template #title>{{ $t('services.serviceDetails') }}</template>
@@ -168,14 +151,24 @@ onMounted(() => {
         <template #title>{{ $t('services.editService') }}</template>
         <template #content>
           <form @submit.prevent="saveService" class="flex flex-col gap-4">
-            <div class="flex flex-col gap-2">
-              <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('common.name') }} *</label>
-              <InputText v-model="form.name" class="w-full" />
-            </div>
-            <div class="flex flex-col gap-2">
-              <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('common.description') }}</label>
-              <Textarea v-model="form.description" rows="4" class="w-full" />
-            </div>
+            <TranslatableField
+              v-model="form.name"
+              v-model:translations="translations.name"
+              field="name"
+              :label="$t('common.name')"
+              :is-multilang="isMultilang"
+              :system-locale="systemLocale"
+              :required="true"
+            />
+            <TranslatableField
+              v-model="form.description"
+              v-model:translations="translations.description"
+              field="description"
+              :label="$t('common.description')"
+              :is-multilang="isMultilang"
+              :system-locale="systemLocale"
+              type="textarea"
+            />
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="flex flex-col gap-2">
                 <label class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ $t('common.price') }} *</label>
@@ -197,6 +190,16 @@ onMounted(() => {
           </form>
         </template>
       </Card>
+
+      <!-- Images -->
+      <ImageManager
+        entity-type="services"
+        :entity-id="serviceId"
+        :url-code="urlCode"
+        :is-multilang="isMultilang"
+        :system-locale="systemLocale"
+        :can-edit="canDo('services', 'serv_u')"
+      />
     </template>
   </div>
 </template>
