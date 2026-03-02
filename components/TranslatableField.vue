@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Icon } from '@iconify/vue'
+
 const props = withDefaults(defineProps<{
   modelValue: string
   translations?: Record<string, string>
@@ -24,10 +26,10 @@ const emit = defineEmits<{
 }>()
 
 const allLocales = [
-  { code: 'pt-BR', flag: '🇧🇷', shortName: 'BR' },
-  { code: 'pt', flag: '🇵🇹', shortName: 'PT' },
-  { code: 'en', flag: '🇬🇧', shortName: 'EN' },
-  { code: 'es', flag: '🇪🇸', shortName: 'ES' },
+  { code: 'pt-BR', icon: 'circle-flags:br', shortName: 'BR' },
+  { code: 'pt', icon: 'circle-flags:pt', shortName: 'PT' },
+  { code: 'en', icon: 'circle-flags:gb', shortName: 'EN' },
+  { code: 'es', icon: 'circle-flags:es', shortName: 'ES' },
 ]
 
 const fieldLabels: Record<string, Record<string, string>> = {
@@ -92,13 +94,13 @@ const currentValue = computed({
         :key="loc.code"
         type="button"
         @click="activeLocale = loc.code"
-        class="flex items-center justify-center w-8 h-8 rounded-md border transition-all text-lg leading-none"
+        class="flex items-center justify-center w-8 h-8 rounded-md border transition-all"
         :class="activeLocale === loc.code
           ? 'border-primary bg-primary/10 shadow-sm'
           : 'border-surface-300 dark:border-surface-600 hover:border-primary/50 opacity-60 hover:opacity-100'"
         :title="loc.shortName"
       >
-        {{ loc.flag }}
+        <Icon :icon="loc.icon" class="w-5 h-5" />
       </button>
     </div>
     <label class="text-sm font-medium text-surface-700 dark:text-surface-200">

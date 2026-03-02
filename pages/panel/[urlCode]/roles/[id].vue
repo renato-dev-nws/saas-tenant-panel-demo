@@ -11,7 +11,7 @@ const { apiFetch } = useApi()
 const { isOwner } = usePermissions()
 const toast = useToast()
 const { handleError } = useApiError()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const loading = ref(true)
 const saving = ref(false)
@@ -20,40 +20,54 @@ const rolePermissions = ref<any[]>([])
 const allPermissions = ref<any[]>([])
 const title = ref('')
 
-// All available permissions for UI
-const permissionDefs = computed(() => [
-  { slug: 'prod_c', label: t('roles.prodCreate'), module: t('roles.moduleProducts') },
-  { slug: 'prod_r', label: t('roles.prodRead'), module: t('roles.moduleProducts') },
-  { slug: 'prod_u', label: t('roles.prodUpdate'), module: t('roles.moduleProducts') },
-  { slug: 'prod_d', label: t('roles.prodDelete'), module: t('roles.moduleProducts') },
-  { slug: 'serv_c', label: t('roles.servCreate'), module: t('roles.moduleServices') },
-  { slug: 'serv_r', label: t('roles.servRead'), module: t('roles.moduleServices') },
-  { slug: 'serv_u', label: t('roles.servUpdate'), module: t('roles.moduleServices') },
-  { slug: 'serv_d', label: t('roles.servDelete'), module: t('roles.moduleServices') },
-  { slug: 'user_m', label: t('roles.userManage'), module: t('roles.moduleMembers') },
-  { slug: 'setg_m', label: t('roles.settingsManage'), module: t('roles.moduleSettings') },
-])
+// Localized text helper: uses translations[field][locale] with fallbacks
+function getLocalizedText(perm: any, field: 'title' | 'description'): string {
+  const loc = locale.value
+  return perm.translations?.[field]?.[loc]
+    || perm.translations?.[field]?.['pt-BR']
+    || perm.translations?.[field]?.['en']
+    || perm[field]
+    || ''
+}
 
-const permissionModules = computed(() => {
+// Module grouping by slug prefix
+const moduleKeyMap: Record<string, string> = {
+  prod: 'roles.moduleProducts',
+  serv: 'roles.moduleServices',
+  user: 'roles.moduleMembers',
+  setg: 'roles.moduleSettings',
+}
+
+function getModuleName(slug: string): string {
+  const prefix = slug.split('_')[0]
+  return t(moduleKeyMap[prefix] || 'roles.moduleOther')
+}
+
+const permissionsByModule = computed(() => {
   const modules: Record<string, any[]> = {}
-  for (const p of permissionDefs.value) {
-    if (!modules[p.module]) modules[p.module] = []
-    modules[p.module].push(p)
+  for (const p of allPermissions.value) {
+    const mod = getModuleName(p.slug)
+    if (!modules[mod]) modules[mod] = []
+    modules[mod].push(p)
   }
   return modules
 })
 
-const assignedSlugs = computed(() => {
-  return new Set(rolePermissions.value.map((p: any) => p.slug))
-})
+// Set of permission IDs currently assigned to the role
+const assignedIds = computed(() => new Set(rolePermissions.value.map((p: any) => p.id)))
 
 async function fetchRole() {
   loading.value = true
   try {
-    const data = await apiFetch<any>(`/${urlCode.value}/roles/${roleId.value}`)
-    role.value = data.role
-    rolePermissions.value = data.permissions || []
-    title.value = data.role.title
+    const [roleData, permsData, rolePermsData] = await Promise.all([
+      apiFetch<any>(`/${urlCode.value}/roles/${roleId.value}`),
+      apiFetch<any>(`/${urlCode.value}/permissions`),
+      apiFetch<any>(`/${urlCode.value}/roles/${roleId.value}/permissions`),
+    ])
+    role.value = roleData.role || roleData
+    title.value = role.value.title
+    allPermissions.value = Array.isArray(permsData) ? permsData : (permsData.data || [])
+    rolePermissions.value = Array.isArray(rolePermsData) ? rolePermsData : (rolePermsData.data || rolePermsData.permissions || [])
   } catch (error: any) {
     handleError(error)
   } finally {
@@ -76,24 +90,20 @@ async function updateTitle() {
   }
 }
 
-async function togglePermission(permSlug: string) {
-  const existingPerm = rolePermissions.value.find((p: any) => p.slug === permSlug)
+async function togglePermission(perm: any) {
+  const isAssigned = assignedIds.value.has(perm.id)
   try {
-    if (existingPerm) {
-      await apiFetch(`/${urlCode.value}/roles/${roleId.value}/permissions/${existingPerm.id}`, { method: 'DELETE' })
-      rolePermissions.value = rolePermissions.value.filter((p: any) => p.id !== existingPerm.id)
-      toast.add({ severity: 'info', summary: t('roles.permRemoved'), detail: `${t('roles.permissionWord')} ${permSlug} ${t('roles.permRemoved')}`, life: 2000 })
+    if (isAssigned) {
+      await apiFetch(`/${urlCode.value}/roles/${roleId.value}/permissions/${perm.id}`, { method: 'DELETE' })
+      rolePermissions.value = rolePermissions.value.filter((p: any) => p.id !== perm.id)
+      toast.add({ severity: 'info', summary: t('roles.permRemoved'), detail: getLocalizedText(perm, 'title'), life: 2000 })
     } else {
-      // We need the permission ID - find it from the slug
-      // The API expects permission_id, so we need to figure out the ID
-      // For now, we'll pass the slug and the backend should handle it
-      const data = await apiFetch<any>(`/${urlCode.value}/roles/${roleId.value}/permissions`, {
+      await apiFetch(`/${urlCode.value}/roles/${roleId.value}/permissions`, {
         method: 'POST',
-        body: { permission_id: permSlug },
+        body: { permission_id: perm.id },
       })
-      // Refresh to get updated permissions
-      await fetchRole()
-      toast.add({ severity: 'success', summary: t('roles.permAdded'), detail: `${t('roles.permissionWord')} ${permSlug} ${t('roles.permAdded')}`, life: 2000 })
+      rolePermissions.value.push(perm)
+      toast.add({ severity: 'success', summary: t('roles.permAdded'), detail: getLocalizedText(perm, 'title'), life: 2000 })
     }
   } catch (error: any) {
     handleError(error)
@@ -140,24 +150,30 @@ onMounted(() => {
         <template #title>{{ $t('roles.permissions') }}</template>
         <template #subtitle>{{ $t('roles.permissionsSubtitle') }}</template>
         <template #content>
-          <div class="flex flex-col gap-6">
-            <div v-for="(perms, moduleName) in permissionModules" :key="moduleName">
+          <div v-if="allPermissions.length === 0" class="flex justify-center py-8">
+            <ProgressSpinner />
+          </div>
+          <div v-else class="flex flex-col gap-6">
+            <div v-for="(perms, moduleName) in permissionsByModule" :key="moduleName">
               <h4 class="text-sm font-semibold text-surface-700 dark:text-surface-300 mb-3 uppercase tracking-wide">{{ moduleName }}</h4>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div
                   v-for="p in perms"
-                  :key="p.slug"
-                  class="flex items-center gap-3 p-3 rounded-lg border border-surface-200 dark:border-surface-700"
+                  :key="p.id"
+                  class="flex items-start gap-3 p-3 rounded-lg border border-surface-200 dark:border-surface-700 cursor-pointer select-none"
+                  :class="assignedIds.has(p.id) ? 'border-primary/40 bg-primary/5' : ''"
+                  @click="isOwner && role.slug !== 'owner' && togglePermission(p)"
                 >
                   <Checkbox
-                    :modelValue="assignedSlugs.has(p.slug)"
+                    :modelValue="assignedIds.has(p.id)"
                     :binary="true"
                     :disabled="!isOwner || role.slug === 'owner'"
-                    @update:modelValue="togglePermission(p.slug)"
+                    @update:modelValue="togglePermission(p)"
+                    @click.stop
                   />
-                  <div>
-                    <p class="text-sm font-medium text-surface-800 dark:text-surface-100">{{ p.label }}</p>
-                    <p class="text-xs text-surface-500">{{ p.slug }}</p>
+                  <div class="min-w-0">
+                    <p class="text-sm font-medium text-surface-800 dark:text-surface-100">{{ getLocalizedText(p, 'title') }}</p>
+                    <p class="text-xs text-surface-500 mt-0.5">{{ getLocalizedText(p, 'description') }}</p>
                   </div>
                 </div>
               </div>
