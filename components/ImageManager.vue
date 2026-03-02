@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { Icon } from '@iconify/vue'
 
 const props = defineProps<{
@@ -14,13 +14,13 @@ const { apiFetch } = useApi()
 const toast = useToast()
 const { handleError } = useApiError()
 const { t } = useI18n()
-const runtimeConfig = useRuntimeConfig()
 
 const images = ref<any[]>([])
 const loading = ref(true)
 const selectedFiles = ref<File[]>([])
 const previews = ref<string[]>([])
 const uploading = ref(false)
+const showUploadZone = ref(false)
 const editingImageId = ref<string | null>(null)
 const editTitle = ref('')
 const editTranslations = ref<Record<string, string>>({})
@@ -29,17 +29,28 @@ const deleteDialogVisible = ref(false)
 const imageToDelete = ref<any>(null)
 const isDragging = ref(false)
 const fileInputRef = ref<HTMLInputElement | null>(null)
+const lightboxVisible = ref(false)
+const lightboxImage = ref<any>(null)
 
 async function fetchImages() {
   loading.value = true
   try {
     const data = await apiFetch<any>(`/${props.urlCode}/${props.entityType}/${props.entityId}/images`)
-    images.value = Array.isArray(data) ? data : (data.data || [])
-  } catch (error: any) {
+    images.value = Array.isArray(data) ? data : (data.images || data.data || [])
+  } catch {
     images.value = []
   } finally {
     loading.value = false
   }
+}
+
+function getThumbUrl(image: any): string {
+  return image.small_url || image.thumb_url || image.medium_url || image.original_url || ''
+}
+
+function openLightbox(image: any) {
+  lightboxImage.value = image
+  lightboxVisible.value = true
 }
 
 function onDragEnter(e: DragEvent) {
@@ -73,13 +84,10 @@ function addFiles(files: File[]) {
     toast.add({ severity: 'warn', summary: t('common.warning'), detail: t('images.maxImages'), life: 3000 })
     return
   }
-  const toAdd = imageFiles.slice(0, remaining)
-  for (const file of toAdd) {
+  for (const file of imageFiles.slice(0, remaining)) {
     selectedFiles.value.push(file)
     const reader = new FileReader()
-    reader.onload = (ev) => {
-      previews.value.push(ev.target?.result as string)
-    }
+    reader.onload = (ev) => previews.value.push(ev.target?.result as string)
     reader.readAsDataURL(file)
   }
 }
@@ -89,9 +97,10 @@ function removePreview(index: number) {
   previews.value.splice(index, 1)
 }
 
-function clearPreviews() {
+function clearUpload() {
   selectedFiles.value = []
   previews.value = []
+  showUploadZone.value = false
 }
 
 async function uploadImages() {
@@ -107,7 +116,7 @@ async function uploadImages() {
       body: formData,
     })
     toast.add({ severity: 'success', summary: t('common.success'), detail: t('images.imagesUploaded'), life: 3000 })
-    clearPreviews()
+    clearUpload()
     fetchImages()
   } catch (error: any) {
     handleError(error)
@@ -134,13 +143,10 @@ async function saveTitle(imageId: string) {
     const body: any = { title: editTitle.value }
     if (props.isMultilang) {
       body.translations = {
-        title: {
-          ...editTranslations.value,
-          [props.systemLocale]: editTitle.value,
-        }
+        title: { ...editTranslations.value, [props.systemLocale]: editTitle.value },
       }
     }
-    await apiFetch(`/images/${imageId}`, { method: 'PUT', body })
+    await apiFetch(`/${props.urlCode}/images/${imageId}`, { method: 'PUT', body })
     toast.add({ severity: 'success', summary: t('common.success'), detail: t('images.titleUpdated'), life: 3000 })
     cancelEditTitle()
     fetchImages()
@@ -159,7 +165,7 @@ function confirmDeleteImage(image: any) {
 async function deleteImage() {
   if (!imageToDelete.value) return
   try {
-    await apiFetch(`/images/${imageToDelete.value.id}`, { method: 'DELETE' })
+    await apiFetch(`/${props.urlCode}/images/${imageToDelete.value.id}`, { method: 'DELETE' })
     toast.add({ severity: 'success', summary: t('common.success'), detail: t('images.imageDeleted'), life: 3000 })
     deleteDialogVisible.value = false
     imageToDelete.value = null
@@ -167,12 +173,6 @@ async function deleteImage() {
   } catch (error: any) {
     handleError(error)
   }
-}
-
-function getImageUrl(image: any) {
-  if (image.url?.startsWith('http')) return image.url
-  const uploadsUrl = runtimeConfig.public.uploadsUrl
-  return `${uploadsUrl}/${image.url}`
 }
 
 onMounted(() => {
@@ -183,53 +183,107 @@ onMounted(() => {
 <template>
   <Card>
     <template #title>
-      <div class="flex items-center gap-2">
-        <Icon icon="mdi:image-multiple" class="text-xl" />
-        <span>{{ t('images.imagesSection') }}</span>
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <Icon icon="mdi:image-multiple" class="text-xl" />
+          <span>{{ t('images.imagesSection') }}</span>
+          <span v-if="images.length" class="text-sm font-normal text-surface-400">({{ images.length }})</span>
+        </div>
+        <Button
+          v-if="canEdit && !showUploadZone"
+          :label="t('images.uploadImages')"
+          icon="pi pi-upload"
+          size="small"
+          severity="secondary"
+          @click="showUploadZone = true"
+        />
       </div>
     </template>
     <template #content>
-      <div class="flex flex-col gap-6">
+      <div class="flex flex-col gap-4">
+
+        <!-- Upload zone -->
+        <div v-if="canEdit && showUploadZone">
+          <div
+            @dragenter="onDragEnter"
+            @dragover.prevent
+            @dragleave="onDragLeave"
+            @drop="onDrop"
+            class="border-2 border-dashed rounded-lg p-6 text-center transition-colors cursor-pointer"
+            :class="isDragging
+              ? 'border-primary bg-primary/5'
+              : 'border-surface-300 dark:border-surface-600 hover:border-primary/50'"
+            @click="fileInputRef?.click()"
+          >
+            <Icon icon="mdi:cloud-upload-outline" class="text-4xl text-surface-400 mb-2" />
+            <p class="text-surface-600 dark:text-surface-300 text-sm">{{ t('images.dragDrop') }}</p>
+            <p class="text-xs text-primary mt-1">{{ t('images.orClick') }}</p>
+            <p class="text-xs text-surface-400 mt-1">{{ t('images.maxImages') }}</p>
+            <input
+              ref="fileInputRef"
+              type="file"
+              accept="image/*"
+              multiple
+              class="hidden"
+              @change="onFilesSelected"
+              @click.stop
+            />
+          </div>
+
+          <div v-if="previews.length" class="mt-3">
+            <div class="grid grid-cols-4 gap-2 mb-3">
+              <div v-for="(preview, i) in previews" :key="i" class="relative group">
+                <img :src="preview" class="w-full h-16 object-cover rounded-lg" alt="" />
+                <button
+                  type="button"
+                  @click="removePreview(i)"
+                  class="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity leading-none"
+                >Ã—</button>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <Button :label="t('images.uploadImages')" icon="pi pi-upload" :loading="uploading" size="small" @click="uploadImages" />
+              <Button :label="t('common.cancel')" severity="secondary" size="small" @click="clearUpload" />
+            </div>
+          </div>
+
+          <div v-else class="flex justify-end mt-2">
+            <Button :label="t('common.cancel')" severity="secondary" text size="small" @click="clearUpload" />
+          </div>
+        </div>
+
         <!-- Loading -->
         <div v-if="loading" class="flex justify-center py-8">
-          <ProgressSpinner />
+          <ProgressSpinner style="width:32px;height:32px" />
         </div>
 
         <template v-else>
-          <!-- Existing images grid -->
-          <div v-if="images.length" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <!-- Images grid -->
+          <div v-if="images.length" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div
               v-for="image in images"
               :key="image.id"
               class="border border-surface-200 dark:border-surface-700 rounded-lg overflow-hidden bg-surface-50 dark:bg-surface-800"
             >
-              <img :src="getImageUrl(image)" class="w-full h-36 object-cover" alt="" />
-              <div class="p-3">
-                <!-- View title -->
+              <!-- Thumbnail -->
+              <div class="relative cursor-zoom-in group" @click="openLightbox(image)">
+                <img :src="getThumbUrl(image)" class="w-full h-28 object-cover" :alt="image.title || ''" />
+                <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                  <Icon icon="mdi:magnify-plus-outline" class="text-white text-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
+                </div>
+              </div>
+
+              <!-- Title + actions -->
+              <div class="p-2">
                 <div v-if="editingImageId !== image.id">
-                  <p class="text-sm font-medium text-surface-700 dark:text-surface-200 truncate">
+                  <p class="text-xs text-surface-500 truncate mb-1">
                     {{ image.title || t('images.noTitle') }}
                   </p>
-                  <div v-if="canEdit" class="flex gap-1 mt-2">
-                    <Button
-                      icon="pi pi-pencil"
-                      text
-                      rounded
-                      size="small"
-                      severity="secondary"
-                      @click="startEditTitle(image)"
-                    />
-                    <Button
-                      icon="pi pi-trash"
-                      text
-                      rounded
-                      size="small"
-                      severity="danger"
-                      @click="confirmDeleteImage(image)"
-                    />
+                  <div v-if="canEdit" class="flex gap-1">
+                    <Button icon="pi pi-pencil" text rounded size="small" severity="secondary" @click="startEditTitle(image)" />
+                    <Button icon="pi pi-trash" text rounded size="small" severity="danger" @click="confirmDeleteImage(image)" />
                   </div>
                 </div>
-                <!-- Edit title -->
                 <div v-else class="flex flex-col gap-2">
                   <TranslatableField
                     v-model="editTitle"
@@ -241,103 +295,58 @@ onMounted(() => {
                     type="input"
                   />
                   <div class="flex gap-1">
-                    <Button
-                      icon="pi pi-check"
-                      size="small"
-                      :loading="savingTitle"
-                      @click="saveTitle(image.id)"
-                    />
-                    <Button
-                      icon="pi pi-times"
-                      size="small"
-                      severity="secondary"
-                      @click="cancelEditTitle"
-                    />
+                    <Button icon="pi pi-check" size="small" :loading="savingTitle" @click="saveTitle(image.id)" />
+                    <Button icon="pi pi-times" size="small" severity="secondary" @click="cancelEditTitle" />
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div v-else class="text-center py-6 text-surface-400">
+          <div v-else-if="!showUploadZone" class="text-center py-8 text-surface-400">
             <Icon icon="mdi:image-off-outline" class="text-4xl mb-2" />
-            <p>{{ t('images.noImagesYet') }}</p>
-          </div>
-
-          <!-- Upload section -->
-          <div v-if="canEdit">
-            <div
-              @dragenter="onDragEnter"
-              @dragover.prevent
-              @dragleave="onDragLeave"
-              @drop="onDrop"
-              class="border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer"
-              :class="isDragging
-                ? 'border-primary bg-primary/5'
-                : 'border-surface-300 dark:border-surface-600 hover:border-primary/50'"
-              @click="fileInputRef?.click()"
-            >
-              <Icon icon="mdi:cloud-upload-outline" class="text-4xl text-surface-400 mb-2" />
-              <p class="text-surface-600 dark:text-surface-300">{{ t('images.dragDrop') }}</p>
-              <p class="text-sm text-primary mt-1">{{ t('images.orClick') }}</p>
-              <p class="text-xs text-surface-400 mt-2">{{ t('images.maxImages') }}</p>
-              <input
-                ref="fileInputRef"
-                type="file"
-                accept="image/*"
-                multiple
-                class="hidden"
-                @change="onFilesSelected"
-                @click.stop
-              />
-            </div>
-
-            <!-- Previews -->
-            <div v-if="previews.length" class="mt-4">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-sm text-surface-600 dark:text-surface-300">
-                  {{ previews.length }} {{ previews.length === 1 ? t('images.imageSelected') : t('images.imagesSelected') }}
-                </span>
-                <Button
-                  :label="t('common.cancel')"
-                  text
-                  size="small"
-                  severity="secondary"
-                  @click="clearPreviews"
-                />
-              </div>
-              <div class="grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
-                <div v-for="(preview, i) in previews" :key="i" class="relative group">
-                  <img :src="preview" class="w-full h-20 object-cover rounded-lg" alt="" />
-                  <button
-                    type="button"
-                    @click.stop="removePreview(i)"
-                    class="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                  >
-                    ×
-                  </button>
-                </div>
-              </div>
-              <Button
-                class="mt-3"
-                :label="t('images.uploadImages')"
-                icon="pi pi-upload"
-                :loading="uploading"
-                @click="uploadImages"
-              />
-            </div>
+            <p class="text-sm">{{ t('images.noImagesYet') }}</p>
           </div>
         </template>
+
       </div>
     </template>
   </Card>
+
+  <!-- Lightbox -->
+  <Dialog
+    v-model:visible="lightboxVisible"
+    :modal="true"
+    :dismissable-mask="true"
+    :show-header="false"
+    :pt="{ content: { class: 'p-0 rounded-xl overflow-hidden' } }"
+    @hide="lightboxImage = null"
+  >
+    <div class="relative">
+      <img
+        v-if="lightboxImage"
+        :src="lightboxImage.original_url || lightboxImage.medium_url || getThumbUrl(lightboxImage)"
+        class="max-w-[85vw] max-h-[85vh] object-contain block"
+        :alt="lightboxImage?.title || ''"
+      />
+      <button
+        @click="lightboxVisible = false"
+        class="absolute top-2 right-2 w-8 h-8 bg-black/50 hover:bg-black/70 text-white rounded-full flex items-center justify-center transition-colors"
+      >
+        <Icon icon="mdi:close" />
+      </button>
+      <div v-if="lightboxImage?.title" class="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-sm px-4 py-2">
+        {{ lightboxImage.title }}
+      </div>
+    </div>
+  </Dialog>
 
   <!-- Delete dialog -->
   <Dialog
     v-model:visible="deleteDialogVisible"
     :header="t('common.confirmDeletion')"
     :modal="true"
-    :style="{ width: '400px' }"
+    :style="{ width: '380px' }"
   >
     <p>{{ t('images.confirmDelete') }}</p>
     <template #footer>

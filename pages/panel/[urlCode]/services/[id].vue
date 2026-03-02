@@ -96,7 +96,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 max-w-3xl">
+  <div class="flex flex-col gap-6">
     <div class="flex items-center gap-3">
       <NuxtLink :to="`/panel/${urlCode}/services`">
         <Button icon="pi pi-arrow-left" text rounded />
@@ -117,8 +117,10 @@ onMounted(() => {
     </div>
 
     <template v-else-if="service">
-      <!-- View Mode -->
-      <Card v-if="!editing">
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+        <div>
+        <!-- View Mode -->
+        <Card v-if="!editing">
         <template #title>{{ $t('services.serviceDetails') }}</template>
         <template #content>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -191,15 +193,16 @@ onMounted(() => {
         </template>
       </Card>
 
-      <!-- Images -->
-      <ImageManager
-        entity-type="services"
-        :entity-id="serviceId"
-        :url-code="urlCode"
-        :is-multilang="isMultilang"
-        :system-locale="systemLocale"
-        :can-edit="canDo('services', 'serv_u')"
-      />
+        </div>
+        <ImageManager
+          entity-type="services"
+          :entity-id="serviceId"
+          :url-code="urlCode"
+          :is-multilang="isMultilang"
+          :system-locale="systemLocale"
+          :can-edit="canDo('services', 'serv_u')"
+        />
+      </div>
     </template>
   </div>
 </template>
