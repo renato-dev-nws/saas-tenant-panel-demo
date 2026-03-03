@@ -97,7 +97,7 @@ onMounted(() => {
         >
           <Column :header="$t('common.image')" style="width: 80px">
             <template #body="{ data }">
-              <img v-if="data.image_url" :src="data.image_url" class="w-12 h-12 rounded object-cover" alt="" />
+              <img v-if="data.images?.thumbnail" :src="data.images.thumbnail" class="w-12 h-12 rounded object-cover" alt="" />
               <div v-else class="w-12 h-12 rounded bg-surface-200 dark:bg-surface-700 flex items-center justify-center">
                 <Icon icon="mdi:image-off" class="text-surface-400" />
               </div>
