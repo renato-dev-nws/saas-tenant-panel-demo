@@ -14,6 +14,8 @@ const { apiFetch } = useApi()
 const toast = useToast()
 const { handleError } = useApiError()
 const { t } = useI18n()
+const config = useRuntimeConfig()
+const { token } = useAuth()
 
 const images = ref<any[]>([])
 const loading = ref(true)
@@ -31,6 +33,8 @@ const isDragging = ref(false)
 const fileInputRef = ref<HTMLInputElement | null>(null)
 const lightboxVisible = ref(false)
 const lightboxImage = ref<any>(null)
+const processingIds = ref<Set<string>>(new Set())
+const activeEventSources: EventSource[] = []
 
 async function fetchImages() {
   loading.value = true
@@ -111,18 +115,52 @@ async function uploadImages() {
     for (const file of selectedFiles.value) {
       formData.append('images', file)
     }
-    await apiFetch(`/${props.urlCode}/${props.entityType}/${props.entityId}/images`, {
-      method: 'POST',
-      body: formData,
-    })
+    const response = await apiFetch<{ images: { image_id: string; public_url: string }[] }>(
+      `/${props.urlCode}/${props.entityType}/${props.entityId}/images`,
+      { method: 'POST', body: formData }
+    )
     toast.add({ severity: 'success', summary: t('common.success'), detail: t('images.imagesUploaded'), life: 3000 })
     clearUpload()
-    fetchImages()
+    // Insere placeholders na lista — sem carregar URL (imagem ainda não processada)
+    const uploadedImages = response?.images ?? []
+    for (const img of uploadedImages) {
+      processingIds.value = new Set([...processingIds.value, img.image_id])
+      images.value.push({ id: img.image_id, _placeholder: true })
+      watchImageProcessing(img.image_id)
+    }
   } catch (error: any) {
     handleError(error)
   } finally {
     uploading.value = false
   }
+}
+
+function watchImageProcessing(imageId: string) {
+  const url = `${config.public.apiBaseUrl}/${props.urlCode}/images/${imageId}/events?token=${token.value}`
+  const es = new EventSource(url)
+  activeEventSources.push(es)
+
+  es.addEventListener('completed', () => {
+    processingIds.value = new Set([...processingIds.value].filter(id => id !== imageId))
+    fetchImages()
+    es.close()
+  })
+
+  es.addEventListener('timeout', () => {
+    processingIds.value = new Set([...processingIds.value].filter(id => id !== imageId))
+    es.close()
+  })
+
+  es.addEventListener('error', () => {
+    processingIds.value = new Set([...processingIds.value].filter(id => id !== imageId))
+    es.close()
+  })
+
+  // Segurança: encerra após 95s independente do status
+  setTimeout(() => {
+    processingIds.value = new Set([...processingIds.value].filter(id => id !== imageId))
+    es.close()
+  }, 95_000)
 }
 
 function startEditTitle(image: any) {
@@ -177,6 +215,12 @@ async function deleteImage() {
 
 onMounted(() => {
   fetchImages()
+})
+
+onUnmounted(() => {
+  for (const es of activeEventSources) {
+    es.close()
+  }
 })
 </script>
 
@@ -266,15 +310,26 @@ onMounted(() => {
               class="border border-surface-200 dark:border-surface-700 rounded-lg overflow-hidden bg-surface-50 dark:bg-surface-800"
             >
               <!-- Thumbnail -->
-              <div class="relative cursor-zoom-in group" @click="openLightbox(image)">
-                <img :src="getThumbUrl(image)" class="w-full h-28 object-cover" :alt="image.title || ''" />
-                <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                  <Icon icon="mdi:magnify-plus-outline" class="text-white text-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
+              <div class="relative group" :class="processingIds.has(image.id) ? '' : 'cursor-zoom-in'" @click="!processingIds.has(image.id) && openLightbox(image)">
+                <!-- Placeholder enquanto processa -->
+                <div
+                  v-if="processingIds.has(image.id)"
+                  class="w-full h-28 bg-surface-200 dark:bg-surface-700 flex flex-col items-center justify-center gap-1"
+                >
+                  <ProgressSpinner style="width:24px;height:24px" />
+                  <span class="text-xs text-surface-500">{{ t('images.processing') }}</span>
                 </div>
+                <!-- Imagem disponível -->
+                <template v-else>
+                  <img :src="getThumbUrl(image)" class="w-full h-28 object-cover" :alt="image.title || ''" />
+                  <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                    <Icon icon="mdi:magnify-plus-outline" class="text-white text-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </div>
+                </template>
               </div>
 
               <!-- Title + actions -->
-              <div class="p-2">
+              <div v-if="!processingIds.has(image.id)" class="p-2">
                 <div v-if="editingImageId !== image.id">
                   <p class="text-xs text-surface-500 truncate mb-1">
                     {{ image.title || t('images.noTitle') }}
